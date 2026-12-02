@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">Pa reklama</string>
   <string name="subscription_unavailable">Abonimet nuk janë të disponueshme për momentin. Provoni përsëri më vonë.</string>
   <string name="menu_go_pro">Hiq reklamat (Pro)</string>
+  <string name="per_month_suffix">" / muaj"</string>
+  <string name="per_year_suffix">" / vit"</string>
 </resources>

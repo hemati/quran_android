@@ -54,4 +54,6 @@
   <string name="pro_benefit_no_ads">No ads</string>
   <string name="subscription_unavailable">Subscriptions are not available right now. Please try again later.</string>
   <string name="menu_go_pro">Remove ads (Pro)</string>
+  <string name="per_month_suffix">" / month"</string>
+  <string name="per_year_suffix">" / year"</string>
 </resources>

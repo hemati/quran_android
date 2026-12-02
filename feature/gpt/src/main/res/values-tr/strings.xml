@@ -48,4 +48,6 @@
   <string name="pro_benefit_no_ads">Reklamsız</string>
   <string name="subscription_unavailable">Abonelikler şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.</string>
   <string name="menu_go_pro">Reklamları kaldır (Pro)</string>
+  <string name="per_month_suffix">" / ay"</string>
+  <string name="per_year_suffix">" / yıl"</string>
 </resources>

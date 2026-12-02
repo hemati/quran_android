@@ -48,4 +48,6 @@
   <string name="pro_benefit_no_ads">Tanpa iklan</string>
   <string name="subscription_unavailable">Langganan tidak tersedia buat masa ini. Sila cuba lagi kemudian.</string>
   <string name="menu_go_pro">Buang iklan (Pro)</string>
+  <string name="per_month_suffix">" / bulan"</string>
+  <string name="per_year_suffix">" / tahun"</string>
 </resources>

@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">Inga annonser</string>
   <string name="subscription_unavailable">Prenumerationer är inte tillgängliga just nu. Försök igen senare.</string>
   <string name="menu_go_pro">Ta bort annonser (Pro)</string>
+  <string name="per_month_suffix">" / månad"</string>
+  <string name="per_year_suffix">" / år"</string>
 </resources>

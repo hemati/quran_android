@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">بدون تبلیغات</string>
   <string name="subscription_unavailable">اشتراک‌ها در حال حاضر در دسترس نیستند. لطفاً بعداً دوباره تلاش کنید.</string>
   <string name="menu_go_pro">حذف تبلیغات (Pro)</string>
+  <string name="per_month_suffix">" / ماه"</string>
+  <string name="per_year_suffix">" / سال"</string>
 </resources>

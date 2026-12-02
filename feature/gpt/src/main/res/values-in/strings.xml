@@ -49,4 +49,6 @@
   <string name="pro_benefit_no_ads">Tanpa iklan</string>
   <string name="subscription_unavailable">Langganan sedang tidak tersedia. Silakan coba lagi nanti.</string>
   <string name="menu_go_pro">Hapus iklan (Pro)</string>
+  <string name="per_month_suffix">" / bulan"</string>
+  <string name="per_year_suffix">" / tahun"</string>
 </resources>

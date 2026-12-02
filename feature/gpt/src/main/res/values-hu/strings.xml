@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">Reklámmentes</string>
   <string name="subscription_unavailable">Az előfizetések jelenleg nem érhetők el. Kérjük, próbálja újra később.</string>
   <string name="menu_go_pro">Reklámok eltávolítása (Pro)</string>
+  <string name="per_month_suffix">" / hó"</string>
+  <string name="per_year_suffix">" / év"</string>
 </resources>

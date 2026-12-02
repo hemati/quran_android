@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">Без реклама</string>
   <string name="subscription_unavailable">Претплате тренутно нису доступне. Покушајте поново касније.</string>
   <string name="menu_go_pro">Уклони рекламе (Pro)</string>
+  <string name="per_month_suffix">" / месец"</string>
+  <string name="per_year_suffix">" / година"</string>
 </resources>

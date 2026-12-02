@@ -49,4 +49,6 @@
   <string name="pro_benefit_no_ads">Không có quảng cáo</string>
   <string name="subscription_unavailable">Hiện không thể đăng ký. Vui lòng thử lại sau.</string>
   <string name="menu_go_pro">Xóa quảng cáo (Pro)</string>
+  <string name="per_month_suffix">" / tháng"</string>
+  <string name="per_year_suffix">" / năm"</string>
 </resources>

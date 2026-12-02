@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">Bez oglasa</string>
   <string name="subscription_unavailable">Pretplate trenutačno nisu dostupne. Pokušajte ponovno kasnije.</string>
   <string name="menu_go_pro">Ukloni oglase (Pro)</string>
+  <string name="per_month_suffix">" / mjesec"</string>
+  <string name="per_year_suffix">" / godina"</string>
 </resources>

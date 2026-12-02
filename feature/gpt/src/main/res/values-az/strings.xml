@@ -49,4 +49,6 @@
   <string name="pro_benefit_no_ads">Reklamsız</string>
   <string name="subscription_unavailable">Abunəliklər hazırda mövcud deyil. Zəhmət olmasa, sonra yenidən cəhd edin.</string>
   <string name="menu_go_pro">Reklamları sil (Pro)</string>
+  <string name="per_month_suffix">" / ay"</string>
+  <string name="per_year_suffix">" / il"</string>
 </resources>

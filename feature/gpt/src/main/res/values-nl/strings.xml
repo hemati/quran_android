@@ -49,4 +49,6 @@
   <string name="pro_benefit_no_ads">Geen advertenties</string>
   <string name="subscription_unavailable">Abonnementen zijn momenteel niet beschikbaar. Probeer het later opnieuw.</string>
   <string name="menu_go_pro">Advertenties verwijderen (Pro)</string>
+  <string name="per_month_suffix">" / maand"</string>
+  <string name="per_year_suffix">" / jaar"</string>
 </resources>

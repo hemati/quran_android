@@ -49,4 +49,6 @@
   <string name="pro_benefit_no_ads">Жарнамасыз</string>
   <string name="subscription_unavailable">Жазылымдар қазір қолжетімсіз. Кейінірек қайталап көріңіз.</string>
   <string name="menu_go_pro">Жарнаманы өшіру (Pro)</string>
+  <string name="per_month_suffix">" / ай"</string>
+  <string name="per_year_suffix">" / жыл"</string>
 </resources>

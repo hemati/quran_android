@@ -48,4 +48,6 @@
   <string name="pro_benefit_no_ads">Bez reklam</string>
   <string name="subscription_unavailable">Subskrypcje są obecnie niedostępne. Spróbuj ponownie później.</string>
   <string name="menu_go_pro">Usuń reklamy (Pro)</string>
+  <string name="per_month_suffix">" / miesiąc"</string>
+  <string name="per_year_suffix">" / rok"</string>
 </resources>

@@ -49,4 +49,6 @@
   <string name="pro_benefit_no_ads">Sem anúncios</string>
   <string name="subscription_unavailable">As assinaturas não estão disponíveis no momento. Tente novamente mais tarde.</string>
   <string name="menu_go_pro">Remover anúncios (Pro)</string>
+  <string name="per_month_suffix">" / mês"</string>
+  <string name="per_year_suffix">" / ano"</string>
 </resources>

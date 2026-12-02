@@ -48,4 +48,6 @@
   <string name="pro_benefit_no_ads">Без рекламы</string>
   <string name="subscription_unavailable">Подписки сейчас недоступны. Попробуйте позже.</string>
   <string name="menu_go_pro">Убрать рекламу (Pro)</string>
+  <string name="per_month_suffix">" / месяц"</string>
+  <string name="per_year_suffix">" / год"</string>
 </resources>

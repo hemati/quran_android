@@ -48,4 +48,6 @@
   <string name="pro_benefit_no_ads">Reklamasiz</string>
   <string name="subscription_unavailable">Obunalar hozircha mavjud emas. Keyinroq qayta urinib ko‘ring.</string>
   <string name="menu_go_pro">Reklamani olib tashlash (Pro)</string>
+  <string name="per_month_suffix">" / oy"</string>
+  <string name="per_year_suffix">" / yil"</string>
 </resources>

@@ -49,4 +49,6 @@
   <string name="pro_benefit_no_ads">ئېلانسىز</string>
   <string name="subscription_unavailable">مۇشتەرىلىك ھازىر ئىشلەتكىلى بولمايدۇ. كېيىن قايتا سىناڭ.</string>
   <string name="menu_go_pro">ئېلانلارنى ئۆچۈرۈش (Pro)</string>
+  <string name="per_month_suffix">" / ئاي"</string>
+  <string name="per_year_suffix">" / يىل"</string>
 </resources>

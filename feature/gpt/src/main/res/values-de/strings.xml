@@ -48,4 +48,6 @@
   <string name="pro_benefit_no_ads">Keine Werbung</string>
   <string name="subscription_unavailable">Abos sind gerade nicht verfügbar. Bitte versuchen Sie es später erneut.</string>
   <string name="menu_go_pro">Werbung entfernen (Pro)</string>
+  <string name="per_month_suffix">" / Monat"</string>
+  <string name="per_year_suffix">" / Jahr"</string>
 </resources>

@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">ไม่มีโฆษณา</string>
   <string name="subscription_unavailable">ขณะนี้ไม่สามารถสมัครสมาชิกได้ โปรดลองอีกครั้งภายหลัง</string>
   <string name="menu_go_pro">ลบโฆษณา (Pro)</string>
+  <string name="per_month_suffix">" / เดือน"</string>
+  <string name="per_year_suffix">" / ปี"</string>
 </resources>

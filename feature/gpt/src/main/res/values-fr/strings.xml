@@ -50,4 +50,6 @@
   <string name="pro_benefit_no_ads">Sans publicité</string>
   <string name="subscription_unavailable">Les abonnements ne sont pas disponibles pour le moment. Veuillez réessayer plus tard.</string>
   <string name="menu_go_pro">Supprimer les pubs (Pro)</string>
+  <string name="per_month_suffix">" / mois"</string>
+  <string name="per_year_suffix">" / an"</string>
 </resources>
