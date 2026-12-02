@@ -49,4 +49,5 @@
   <string name="subscribe_now">S\'abonner maintenant</string>
   <string name="pro_benefit_no_ads">Sans publicité</string>
   <string name="subscription_unavailable">Les abonnements ne sont pas disponibles pour le moment. Veuillez réessayer plus tard.</string>
+  <string name="menu_go_pro">Supprimer les pubs (Pro)</string>
 </resources>

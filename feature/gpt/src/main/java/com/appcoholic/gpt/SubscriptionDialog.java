@@ -52,6 +52,8 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
   /** Paywall sources for the funnel events (parameter `source`). */
   public static final String SOURCE_CHAT_QUOTA = "chat_quota";
   public static final String SOURCE_ONBOARDING = "onboarding";
+  public static final String SOURCE_MENU_HOME = "menu_home";
+  public static final String SOURCE_MENU_READER = "menu_reader";
 
   static final String MONTHLY_PRODUCT_ID = "qurangpt_subscription";
   static final String YEARLY_PRODUCT_ID = "qurangpt_subscription_yearly";
@@ -194,9 +196,13 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     updateOfferUI();
   }
 
-  /** Hides the rewarded section and or-divider once the rewards are used up for today. */
+  /**
+   * Hides the rewarded section and or-divider once the rewards are used up for today, and on
+   * paywalls opened from a menu: there the user came for Pro, not for more chat questions.
+   */
   private void updateRewardedVisibility() {
-    if (!hasReachedDailyRewardedLimit()) return;
+    boolean offersReward = SOURCE_CHAT_QUOTA.equals(source) || SOURCE_ONBOARDING.equals(source);
+    if (offersReward && !hasReachedDailyRewardedLimit()) return;
     View rewardedSection = findViewById(R.id.rewarded_section);
     if (rewardedSection != null) rewardedSection.setVisibility(View.GONE);
     View orDivider = findViewById(R.id.or_divider);

@@ -48,4 +48,5 @@
   <string name="subscribe_now">Đăng ký ngay</string>
   <string name="pro_benefit_no_ads">Không có quảng cáo</string>
   <string name="subscription_unavailable">Hiện không thể đăng ký. Vui lòng thử lại sau.</string>
+  <string name="menu_go_pro">Xóa quảng cáo (Pro)</string>
 </resources>

@@ -47,4 +47,5 @@
   <string name="subscribe_now">立即订阅</string>
   <string name="pro_benefit_no_ads">无广告</string>
   <string name="subscription_unavailable">订阅暂时不可用，请稍后再试。</string>
+  <string name="menu_go_pro">移除广告（Pro）</string>
 </resources>

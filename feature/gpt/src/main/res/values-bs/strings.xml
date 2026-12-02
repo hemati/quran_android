@@ -49,4 +49,5 @@
   <string name="subscribe_now">Pretplatite se sada</string>
   <string name="pro_benefit_no_ads">Bez reklama</string>
   <string name="subscription_unavailable">Pretplate trenutno nisu dostupne. Pokušajte ponovo kasnije.</string>
+  <string name="menu_go_pro">Ukloni reklame (Pro)</string>
 </resources>

@@ -158,6 +158,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.AdError
 import com.appcoholic.gpt.BillingHelper
+import com.appcoholic.gpt.SubscriptionDialog
 import com.android.billingclient.api.Purchase
 import dev.zacsweers.metro.Inject
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -295,6 +296,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   // stays owed until the next change instead of waiting for the next multiple of the frequency
   private var suraChangesAtLastInterstitial: Int = 0
   private var interstitialMissLogged = false
+  // Rattil: the paywall opened from the menu; it owns the billing callbacks while it is showing
+  private var proPaywall: SubscriptionDialog? = null
 
   private lateinit var audioStatusRepositoryBridge: AudioStatusRepositoryBridge
   private lateinit var readingEventPresenterBridge: ReadingEventPresenterBridge
@@ -1172,7 +1175,11 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     super.onResume()
     // Rattil: (re)take the billing callbacks; the chat's paywall takes them while it is open.
     // The purchase query that follows applies a subscription bought or expired meanwhile.
-    billingHelper = BillingHelper.getInstance(this, this)
+    // Not while the reader's own paywall is open: returning from the Play sheet resumes the
+    // reader, and the purchase result must still reach the paywall.
+    if (proPaywall?.isShowing != true) {
+      billingHelper = BillingHelper.getInstance(this, this)
+    }
     quranSettings.registerPreferencesListener(themePreferencesListener)
     refreshQuranPages()
     adView?.resume()
@@ -1458,7 +1465,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private fun applyProState(purchases: List<Purchase>) {
     val proPurchases = proPurchases(purchases)
     val hasPro = proPurchases.isNotEmpty()
+    val changed = hasPro != sharedPrefHelper.isProUser()
     sharedPrefHelper.setProUser(hasPro)
+    if (changed) invalidateOptionsMenu() // the Pro entry is only for users without it
     FirebaseAnalytics.getInstance(this).setUserProperty("is_pro", hasPro.toString())
     if (hasPro) {
       proPurchases.forEach { billingHelper?.acknowledgePurchase(it) }
@@ -1472,6 +1481,19 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     } else if (adViewContainer.visibility != View.VISIBLE) {
       startAds()
     }
+  }
+
+  // Rattil: the paywall from the reader menu
+  private fun showProPaywall() {
+    val dialog = SubscriptionDialog(this, SubscriptionDialog.SOURCE_MENU_READER)
+    // a purchase reaches the paywall; once it closes, the reader takes the billing callbacks
+    // back and its purchase query removes the ads
+    dialog.setOnDismissListener {
+      proPaywall = null
+      if (!isFinishing && !isDestroyed) billingHelper = BillingHelper.getInstance(this, this)
+    }
+    proPaywall = dialog
+    dialog.show()
   }
 
   override fun onPurchaseAcknowledged(purchase: Purchase) {
@@ -1526,6 +1548,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       refreshBookmarksMenu()
     }
 
+    // Rattil: the permanent way to Pro, only for users who don't have it
+    menu.findItem(R.id.go_pro)?.isVisible = !sharedPrefHelper.isProUser()
+
     val quran = menu.findItem(R.id.goto_quran)
     val translation = menu.findItem(R.id.goto_translation)
     if (quran != null && translation != null) {
@@ -1556,6 +1581,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       return true
     } else if (itemId == R.id.page_theme) {
       showPageThemeSheet()
+      return true
+    } else if (itemId == R.id.go_pro) {
+      showProPaywall()
       return true
     } else if (itemId == R.id.settings) {
       val i = Intent(this, QuranPreferenceActivity::class.java)

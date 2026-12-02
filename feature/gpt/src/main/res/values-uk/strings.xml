@@ -48,4 +48,5 @@
   <string name="subscribe_now">Підписатися зараз</string>
   <string name="pro_benefit_no_ads">Без реклами</string>
   <string name="subscription_unavailable">Підписки зараз недоступні. Спробуйте пізніше.</string>
+  <string name="menu_go_pro">Прибрати рекламу (Pro)</string>
 </resources>

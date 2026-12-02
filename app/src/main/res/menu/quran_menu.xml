@@ -22,6 +22,10 @@
           android:icon="@drawable/ic_page_theme"
           android:title="@string/prefs_page_theme_title"
           app:showAsAction="ifRoom" />
+    <!-- Rattil: a permanent way to Pro -->
+    <item android:id="@+id/go_pro"
+          android:title="@string/menu_go_pro"
+          app:showAsAction="never" />
     <item android:id="@+id/jump"
           android:title="@string/menu_jump"
           app:showAsAction="never" />

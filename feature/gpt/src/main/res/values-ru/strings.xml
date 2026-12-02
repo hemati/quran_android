@@ -47,4 +47,5 @@
   <string name="subscribe_now">Оформить подписку</string>
   <string name="pro_benefit_no_ads">Без рекламы</string>
   <string name="subscription_unavailable">Подписки сейчас недоступны. Попробуйте позже.</string>
+  <string name="menu_go_pro">Убрать рекламу (Pro)</string>
 </resources>

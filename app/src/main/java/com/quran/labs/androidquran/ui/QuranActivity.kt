@@ -169,6 +169,8 @@ class QuranActivity : AppCompatActivity(),
   private lateinit var remoteConfig: FirebaseRemoteConfig
 
   private var showProDialog: Boolean = false
+  // Rattil: the pro state the menu was built for (the Pro entry is hidden for pro users)
+  private var menuBuiltForPro: Boolean? = null
   private val KEY_TAP_TARGET_SHOWN = "tap_target_shown"
 
   public override fun onCreate(savedInstanceState: Bundle?) {
@@ -299,6 +301,16 @@ class QuranActivity : AppCompatActivity(),
         }
         showTapTargetSequenceIfNeeded(this, tb, false)
       }
+  }
+
+  // Rattil: the paywall from the home menu
+  private fun showProPaywall() {
+    val dialog = SubscriptionDialog(this, SubscriptionDialog.SOURCE_MENU_HOME)
+    dialog.setOnSubscriptionStatusChangedListener { subscribed ->
+      sharedPrefHelper.setProUser(subscribed)
+      if (menuBuiltForPro != subscribed) invalidateOptionsMenu()
+    }
+    dialog.show()
   }
 
   private fun showRatingDialog() {
@@ -443,6 +455,10 @@ class QuranActivity : AppCompatActivity(),
 
   public override fun onResume() {
     super.onResume()
+    // Rattil: Pro may have been bought (or expired) in the reader or the chat meanwhile
+    if (menuBuiltForPro != null && menuBuiltForPro != sharedPrefHelper.isProUser()) {
+      invalidateOptionsMenu()
+    }
     val isRtl = isRtl()
     if (isRtl != this.isRtl) {
       val i = intent
@@ -562,6 +578,10 @@ class QuranActivity : AppCompatActivity(),
     super.onCreateOptionsMenu(menu)
     val inflater = menuInflater
     inflater.inflate(R.menu.home_menu, menu)
+    // Rattil: the permanent way to Pro, only for users who don't have it
+    val isPro = sharedPrefHelper.isProUser()
+    menu.findItem(R.id.go_pro)?.isVisible = !isPro
+    menuBuiltForPro = isPro
     searchItem = menu.findItem(R.id.search)
     searchItem?.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
       override fun onMenuItemActionExpand(item: MenuItem): Boolean {
@@ -598,6 +618,9 @@ class QuranActivity : AppCompatActivity(),
       }
       R.id.last_page -> {
         jumpToLastPage()
+      }
+      R.id.go_pro -> {
+        showProPaywall()
       }
       R.id.support -> {
         val options = arrayOf("via Email", "via WhatsApp")

@@ -47,4 +47,5 @@
   <string name="subscribe_now">Hozir obuna bo‘ling</string>
   <string name="pro_benefit_no_ads">Reklamasiz</string>
   <string name="subscription_unavailable">Obunalar hozircha mavjud emas. Keyinroq qayta urinib ko‘ring.</string>
+  <string name="menu_go_pro">Reklamani olib tashlash (Pro)</string>
 </resources>

@@ -49,4 +49,5 @@
   <string name="subscribe_now">Előfizetés most</string>
   <string name="pro_benefit_no_ads">Reklámmentes</string>
   <string name="subscription_unavailable">Az előfizetések jelenleg nem érhetők el. Kérjük, próbálja újra később.</string>
+  <string name="menu_go_pro">Reklámok eltávolítása (Pro)</string>
 </resources>

@@ -50,6 +50,11 @@
       android:title="@string/menu_search"
       app:actionViewClass="androidx.appcompat.widget.SearchView"
       app:showAsAction="ifRoom|collapseActionView" />
+  <!-- Rattil: a permanent way to Pro (before, only the chat limit and the onboarding led there) -->
+  <item
+      android:id="@+id/go_pro"
+      android:title="@string/menu_go_pro"
+      app:showAsAction="never" />
   <item
       android:id="@+id/jump"
       android:title="@string/menu_jump"
