@@ -86,7 +86,7 @@ const WORD_REF = /\b(?:sur(?:ah|a|at|e|esi)?|surat)\s+(\d{1,3})\s*,?\s*(?:verse|
 // quotes: “…”, „…“, "…", «…» and the Quran's ﴿…﴾; quotation marks inside a quote (‘Be,’) stay part of it
 const QUOTES = [/“([^“”\n]{12,1200})”/g, /„([^„“”\n]{12,1200})[“”]/g, /"([^"\n]{12,1200})"/g,
   /«([^«»\n]{12,1200})»/g, /﴿([^﴿﴾]{4,1200})﴾/g];
-const ARTIFACTS = [/【[^】]*】/g, /?filecite[^\s.,;)]*/g, /\[\d+:\d+(?:[-–]\d+)?†[^\]]*\]/g];
+const ARTIFACTS = [/【[^】]*】/g, /【[^】]*$/g, /?filecite[^\s.,;)]*/g, /\[\d+:\d+(?:[-–]\d+)?†[^\]]*\]/g];
 
 function findReferences(text) {
   const refs = [];

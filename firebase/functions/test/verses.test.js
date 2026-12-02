@@ -148,3 +148,9 @@ test("never puts the Basmala into verse 1 of a surah", () => {
   assert.doesNotMatch(wrong.text, /بسم|بِسْمِ|بِسمِ/);
   assert.equal(text, "“ألم تر كيف فعل ربك بأصحاب الفيل” (105:1)");
 });
+
+test("removes a citation artifact cut off at the end of the answer", () => {
+  const {text, fixes} = guard("She is honoured above the women of the worlds (3:42). 【2:2, 2:3, 2:4,", "en");
+  assert.equal(fixes[0].type, "artifact");
+  assert.equal(text, "She is honoured above the women of the worlds (3:42).");
+});
