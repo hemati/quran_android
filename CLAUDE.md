@@ -13,7 +13,7 @@ git fetch quran_android && git merge quran_android/main  # Upstream-Sync, Regeln
 # frischer Klon: git remote add quran_android https://github.com/quran/quran_android.git
 ```
 
-- Gradle braucht ein JDK mit `javac` (17–21). Ein reines JRE scheitert mit `does not provide the required capabilities: [JAVA_COMPILER]`.
+- Gradle braucht ein JDK ab 21 mit `javac` (das Metro-Plugin verlangt 21, JDK 17 scheitert). Ein reines JRE scheitert mit `does not provide the required capabilities: [JAVA_COMPILER]`. Auf dem Desktop hat nur `/usr/lib/jvm/java-25-openjdk-amd64` einen `javac` (`java-21` ist dort ein JRE).
 - Robolectric-Tests laufen mit einer Test-FirebaseApp aus `TestApplication` (Activities lesen Remote Config). `-PdisableFirebase` aus der CI wirkt im Fork nicht: `useFirebase` ist in `app/build.gradle.kts` fest `true`.
 - Tests: Fakes statt Mocks, siehe `TESTING_STRATEGY.md`. Commits: Conventional Commits (`feat(gpt): …`, `fix(ads): …`, `chore: …`).
 
