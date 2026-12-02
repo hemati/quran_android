@@ -90,6 +90,10 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
   private var disposable: Disposable? = null
   private var lastForceValue: Boolean = false
   private var didCheckPermissions: Boolean = false
+  // Rattil: whether the running page check answered; an answer that arrives while the activity
+  // is paused (presenter unbound) is dropped, and the screen stayed blank after resuming
+  private var pagesCheckPending = false
+  private var migrating = false
 
   private val scope = MainScope()
 
@@ -150,6 +154,9 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
     if (!didCheckPermissions) {
       didCheckPermissions = true
       checkPermissions()
+    } else if (pagesCheckPending && !migrating) {
+      // Rattil: paused during the check (e.g. the screen locked right after launch): check again
+      checkPages()
     }
   }
 
@@ -220,6 +227,7 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
 
   private fun migrateFromTo(destination: String) {
     showMigrationDialog()
+    migrating = true
 
     scope.launch {
       withContext(Dispatchers.IO) {
@@ -228,11 +236,13 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
           quranSettings.appCustomLocation = destination
         }
       }
+      migrating = false
       checkPages()
     }
   }
 
   private fun checkPages() {
+    pagesCheckPending = true
     showMigrationDialog()
     quranDataPresenter.checkPages()
   }
@@ -309,12 +319,14 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
   }
 
   fun onStorageNotAvailable() {
+    pagesCheckPending = false
     hideMigrationDialog()
     // no storage mounted, nothing we can do...
     runListViewWithoutPages()
   }
 
   fun onPagesChecked(quranDataStatus: QuranDataStatus) {
+    pagesCheckPending = false
     hideMigrationDialog()
 
     this.quranDataStatus = quranDataStatus
