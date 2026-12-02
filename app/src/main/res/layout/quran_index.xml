@@ -16,7 +16,7 @@
       android:theme="@style/ToolbarStyle"
       app:popupTheme="@style/ThemeOverlay.AppCompat"
       app:subtitleTextAppearance="@style/ToolbarSubtitleText"
-      app:titleTextAppearance="@style/ToolbarTitleText" />
+      app:titleTextAppearance="@style/ToolbarTitleText"
       app:layout_constraintTop_toTopOf="parent"
       app:layout_constraintStart_toStartOf="parent"
       app:layout_constraintEnd_toEndOf="parent"/>
