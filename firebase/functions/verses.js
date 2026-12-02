@@ -83,8 +83,9 @@ function verseText(verses, surah, from, to) {
 // "2:255", "2:255-257", "(2 : 255)"; "Surah 2, verse 255", "Sure 18 Vers 10", "Suresi 2 ayet 183"
 const NUMERIC_REF = /(?<![\d:.])(\d{1,3})\s?:\s?(\d{1,3})(?:\s?[-–]\s?(\d{1,3}))?(?![\d:])/g;
 const WORD_REF = /\b(?:sur(?:ah|a|at|e|esi)?|surat)\s+(\d{1,3})\s*,?\s*(?:verse|vers|ayah|ayat|aya|ayet|āyah|verset|versículo|versetto|stih|vers)\s+(\d{1,3})(?:\s?[-–]\s?(\d{1,3}))?/giu;
-// quotes: “…”, "…", „…“, «…», ‚…‘ and markdown blockquote lines
-const QUOTE = /[“"„«‚]([^“”"„«»‚‘]{12,1200})[”"“»‘]/g;
+// quotes: “…”, „…“, "…", «…» and the Quran's ﴿…﴾; quotation marks inside a quote (‘Be,’) stay part of it
+const QUOTES = [/“([^“”\n]{12,1200})”/g, /„([^„“”\n]{12,1200})[“”]/g, /"([^"\n]{12,1200})"/g,
+  /«([^«»\n]{12,1200})»/g, /﴿([^﴿﴾]{4,1200})﴾/g];
 const ARTIFACTS = [/【[^】]*】/g, /?filecite[^\s.,;)]*/g, /\[\d+:\d+(?:[-–]\d+)?†[^\]]*\]/g];
 
 function findReferences(text) {
@@ -112,7 +113,87 @@ function locate(verses, quote) {
   return best;
 }
 
+function findQuotes(text) {
+  const all = [];
+  for (const re of QUOTES) {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(text)) !== null) all.push({start: m.index, end: m.index + m[0].length, quote: m[1]});
+  }
+  all.sort((a, b) => a.start - b.start || b.end - a.end);
+  const quotes = [];
+  for (const q of all) {
+    if (!quotes.length || q.start >= quotes[quotes.length - 1].end) quotes.push(q);
+  }
+  return quotes;
+}
+
+const NEAR = 40;
+// what may stand between a quote and its own reference: a line break or a new sentence may not
+function tight(gap) {
+  if (gap.length > NEAR || /\n/.test(gap) || /[.!?]\s/.test(gap)) return null;
+  return (gap.match(/\p{L}/gu) || []).length;
+}
+
+/**
+ * The reference a quote is attributed to: the one right after it ("…" (2:255)) or right before it
+ * (2:255: "…"), whichever has less text in between (after wins a tie, as the prompt asks for that
+ * form); else, loosely, the closest one within 120 characters with no other quote in between.
+ */
+function pairReference(text, quotes, i, refs) {
+  const q = quotes[i];
+  const prevEnd = i > 0 ? quotes[i - 1].end : 0;
+  const nextStart = i + 1 < quotes.length ? quotes[i + 1].start : text.length;
+  const after = refs.find((r) => r.start >= q.end && r.start <= nextStart);
+  const before = refs.filter((r) => r.end <= q.start && r.start >= prevEnd).pop();
+  const afterGap = after ? tight(text.slice(q.end, after.start)) : null;
+  const beforeGap = before ? tight(text.slice(before.end, q.start)) : null;
+  if (afterGap !== null && (beforeGap === null || afterGap <= beforeGap)) return {ref: after, strict: true};
+  if (beforeGap !== null) return {ref: before, strict: true};
+  let loose = null;
+  for (const r of [after, before]) {
+    if (!r) continue;
+    const d = r.start >= q.end ? r.start - q.end : q.start - r.end;
+    if (d <= 120 && (!loose || d < loose.d)) loose = {ref: r, strict: false, d};
+  }
+  return loose;
+}
+
+/**
+ * Two or three verses around the cited ones that together contain the quote (a quote running over a
+ * verse end), or null. Only when no single verse nearly matches: a slightly altered quote of one verse
+ * would otherwise "fit" a longer run just because it holds more words.
+ */
+function locateNear(verses, quote, ref) {
+  const lo = Math.max(1, ref.from - 2);
+  const hi = ref.to + 2;
+  for (let a = lo; a <= hi; a++) {
+    if (isValid(ref.surah, a) && containment(quote, verses[`${ref.surah}:${a}`] || "") >= 0.8) return null;
+  }
+  for (let len = 2; len <= 3; len++) {
+    let best = null;
+    for (let from = lo; from + len - 1 <= hi; from++) {
+      const to = from + len - 1;
+      if (!isValid(ref.surah, from) || !isValid(ref.surah, to)) continue;
+      const score = containment(quote, verseText(verses, ref.surah, from, to));
+      if (score >= EXACT && (!best || score > best.score)) best = {key: `${ref.surah}:${from}-${to}`, score};
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/** A verse text to put between quotation marks: its own double quotes become single ones. */
+function insertable(verse) {
+  let t = String(verse).trim();
+  if ((t.match(/"/g) || []).length % 2) t = t.replace(/"/g, "");
+  if ((t.match(/“/g) || []).length !== (t.match(/”/g) || []).length) t = t.replace(/[“”]/g, "");
+  return t.replace(/"([^"]*)"/g, "‘$1’").replace(/“/g, "‘").replace(/”/g, "’").replace(/„/g, "‚")
+      .replace(/«/g, "‹").replace(/»/g, "›");
+}
+
 const ARABIC = /[؀-ۿ]/;
+const ARABIC_SCRIPT_TRANSLATIONS = new Set(["ur", "fa"]);
 const EXACT = 0.92; // share of the quote's words that must be in the verse to count as the verse
 
 /**
@@ -144,43 +225,40 @@ function guard(answer, lang) {
 
   // quotes next to a reference must be that verse's text
   const refs = findReferences(text).filter((r) => isValid(r.surah, r.from) && isValid(r.surah, r.to));
+  const quotes = findQuotes(text);
   const replacements = [];
-  QUOTE.lastIndex = 0;
-  let m;
-  while ((m = QUOTE.exec(text)) !== null) {
-    const quote = m[1];
-    if (tokens(quote).length < 4) continue;
-    const qStart = m.index;
-    const qEnd = m.index + m[0].length;
-    // the closest reference within 120 characters before or after the quote
-    let ref = null;
-    let dist = Infinity;
-    for (const r of refs) {
-      const d = r.start >= qEnd ? r.start - qEnd : qStart >= r.end ? qStart - r.end : 0;
-      if (d <= 120 && d < dist) {
-        ref = r;
-        dist = d;
-      }
+  quotes.forEach((q, i) => {
+    if (tokens(q.quote).length < 4) return;
+    const pairing = pairReference(text, quotes, i, refs);
+    if (!pairing) return;
+    const {ref, strict} = pairing;
+    const editions = (ARABIC.test(q.quote) ?
+      // the Quran in Uthmani and in simple spelling; Urdu and Persian translations share the script
+      ["ar", "ar-simple", ...(ARABIC_SCRIPT_TRANSLATIONS.has(lang) ? [lang] : [])] :
+      [loadVerses(lang) ? lang : "en", "en"]).filter((ed, i, all) => loadVerses(ed) && all.indexOf(ed) === i);
+    // the edition the quote is in: the one whose text of the cited verse shares most of its words
+    let best = null;
+    for (const ed of editions) {
+      const canonical = verseText(loadVerses(ed), ref.surah, ref.from, ref.to);
+      const score = containment(q.quote, canonical);
+      if (canonical && (!best || score > best.score)) best = {ed, canonical, score};
     }
-    if (!ref) continue;
-    const verses = ARABIC.test(quote) ? arabic : local;
-    const canonical = verseText(verses, ref.surah, ref.from, ref.to);
-    if (!canonical) continue;
-    const score = containment(quote, canonical);
-    if (score >= EXACT) continue;
-    // the same words in another language edition (e.g. an English quote in a German answer)
-    if (!ARABIC.test(quote) && containment(quote, verseText(loadVerses("en"), ref.surah, ref.from, ref.to)) >= EXACT) {
-      continue;
-    }
-    const elsewhere = ref.from === ref.to ? locate(verses, quote) : null;
-    if (elsewhere && elsewhere.score >= EXACT && elsewhere.key !== `${ref.surah}:${ref.from}`) {
-      fixes.push({type: "wrong_reference", ref: ref.raw, actual: elsewhere.key});
-      replacements.push({start: ref.start, end: ref.end, value: ref.raw.replace(/\d{1,3}\s?:\s?\d{1,3}(?:\s?[-–]\s?\d{1,3})?/, elsewhere.key)});
+    if (!best || best.score >= EXACT) return;
+    // a quote only loosely tied to a reference may be something else (a hadith, a scholar's words)
+    if (!strict && best.score < 0.5) return;
+    const verses = loadVerses(best.ed);
+    const single = ref.from === ref.to ? locate(verses, q.quote) : null;
+    const actual = single && single.score >= EXACT ? single : locateNear(verses, q.quote, ref);
+    const cited = `${ref.surah}:${ref.from}${ref.to !== ref.from ? "-" + ref.to : ""}`;
+    if (actual && actual.score >= EXACT && actual.key !== cited) {
+      fixes.push({type: "wrong_reference", ref: ref.raw, actual: actual.key});
+      replacements.push({start: ref.start, end: ref.end,
+        value: ref.raw.replace(/\d{1,3}\s?:\s?\d{1,3}(?:\s?[-–]\s?\d{1,3})?/, actual.key)});
     } else {
-      fixes.push({type: "wrong_quote", ref: `${ref.surah}:${ref.from}${ref.to !== ref.from ? "-" + ref.to : ""}`});
-      replacements.push({start: qStart + 1, end: qEnd - 1, value: canonical});
+      fixes.push({type: "wrong_quote", ref: cited});
+      replacements.push({start: q.start + 1, end: q.end - 1, value: insertable(best.canonical)});
     }
-  }
+  });
   for (const r of replacements.sort((a, b) => b.start - a.start)) {
     text = text.slice(0, r.start) + r.value + text.slice(r.end);
   }

@@ -59,7 +59,8 @@ def ask(key, model, effort, prompt, vector_store, question, max_out, max_results
     body = {
         "model": model,
         "instructions": prompt,
-        "input": [{"role": "user", "content": question}] + ([{"role": "developer", "content": note}] if note else []),
+        "input": (question if isinstance(question, list) else [{"role": "user", "content": question}])
+                 + ([{"role": "developer", "content": note}] if note else []),
         "max_output_tokens": max_out,
         "tools": [tool],
     }
@@ -129,11 +130,19 @@ def main():
     ap.add_argument("--variant", action="append", required=True,
                     help="label:model=ID,effort=none,store=vs_…,max=8,filter=1")
     ap.add_argument("--only", action="append", default=[], help="question id(s)")
+    ap.add_argument("--conversations", action="store_true",
+                    help="run the multi-turn conversations in conversations.json instead of the questions")
     args = ap.parse_args()
 
     prompt, default_store, max_out, max_out_reasoning = app_config()
     key = api_key()
-    questions = json.loads((HERE / "questions.json").read_text(encoding="utf-8"))
+    questions = json.loads((HERE / ("conversations.json" if args.conversations else "questions.json"))
+                           .read_text(encoding="utf-8"))
+    if args.conversations:
+        # each user turn becomes one entry; the history holds the model's own earlier answers as the
+        # user saw them (after the verse guard), like the app sends them
+        questions = [dict(c, id=f"{c['id']}#{i + 1}", q=turn, conv=c["id"], turn=i + 1)
+                     for c in questions for i, turn in enumerate(c["turns"])]
     if args.only:
         questions = [q for q in questions if q["id"] in args.only]
 
@@ -145,7 +154,12 @@ def main():
         store, max_results = opts.get("store", default_store), int(opts.get("max", "0"))
         use_filter = opts.get("filter") == "1"
         limit = max_out_reasoning if effort else max_out
+        history = {}
         for q in questions:
+            if "conv" in q:
+                msgs = history.setdefault(q["conv"], [])
+                msgs.append({"role": "user", "content": q["q"]})
+                q = dict(q, q=list(msgs[-7:]))
             r = ask(key, model, effort, prompt, store, q["q"], limit, max_results, q["lang"] if use_filter else None)
             r.update({"variant": label, "model": model, "effort": effort, "question": q["id"]})
             if r.get("text"):
@@ -163,6 +177,9 @@ def main():
                         checked = guard(r["text"], q["lang"])
                 r["guarded_text"], r["verse_fixes"] = checked["text"], checked["fixes"]
                 r["invalid_after"] = checked.get("invalid", [])
+            if "conv" in q:
+                r.update({"conv": q["conv"], "turn": q["turn"], "user": q["q"][-1]["content"]})
+                history[q["conv"]].append({"role": "assistant", "content": r.get("guarded_text") or r.get("text") or ""})
             if model in PRICES and "error" not in r:
                 pi, pc, po = PRICES[model]
                 fresh = r["input_tokens"] - r["cached_tokens"]
@@ -177,7 +194,8 @@ def main():
 
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
-    out = out_dir / time.strftime("%Y%m%d-%H%M%S.json")
+    labels = "-".join(v.partition(":")[0] for v in args.variant)
+    out = out_dir / f"{time.strftime('%Y%m%d-%H%M%S')}{'-conv' if args.conversations else ''}-{labels}.json"
     out.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     print("wrote", out)
     by = {}
