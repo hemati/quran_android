@@ -1,0 +1,16 @@
+<en-US>
+What's new in 2.12.4:
+• QuranGPT: messages that get no answer (offline or an error) no longer count against your daily limit.
+• The Pro screen shows the current prices and offers from Google Play, and that Pro removes all ads.
+• A Pro subscription now applies everywhere in the app right away.
+• Watching a video from the Pro screen now always unlocks more questions.
+• Smaller fixes for ads and purchases.
+</en-US>
+<de-DE>
+Neu in 2.12.4:
+• QuranGPT: Nachrichten ohne Antwort (offline oder bei einem Fehler) zählen nicht mehr zum Tageslimit.
+• Die Pro-Ansicht zeigt die aktuellen Preise und Angebote aus Google Play und dass Pro alle Werbung entfernt.
+• Ein Pro-Abo gilt jetzt sofort überall in der App.
+• Ein Video in der Pro-Ansicht schaltet jetzt immer weitere Fragen frei.
+• Kleinere Korrekturen bei Werbung und Käufen.
+</de-DE>
