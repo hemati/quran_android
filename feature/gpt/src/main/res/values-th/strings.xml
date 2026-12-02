@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">คุณแน่ใจหรือว่าต้องการลบข้อความที่เลือก?</string>
   <string name="chatview_no_internet">ไม่มีอินเทอร์เน็ต การสนทนาต้องการการเชื่อมต่อ</string>
   <string name="mnuAskBibleGPT">ถาม QuranGPT</string>
-  <string name="chatview_quota_reached">คุณถึงขีดจำกัดการส่งข้อความประจำวันแล้ว สำหรับการเข้าถึงไม่จำกัด ให้คุณอัปเกรดเป็น QuranGPT Pro พิมพ์ \'ข้อมูล\' เพื่อดูรายละเอียด</string>
   <string name="chatview_quota_reached_info">ข้อมูล</string>
   <string name="taptargetview_fap_biblegpt_title">สนทนากับ QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">ผู้ช่วยส่วนตัวของคุณสำหรับอัลกุรอาน ถามคำถาม สำรวจโองการ หรือขอพรได้เลย</string>
@@ -46,4 +45,8 @@
   <string name="chatview_context_too_long_title">แชทยาวเกินไป</string>
   <string name="chatview_context_too_long_desc">การสนทนานี้ยาวเกินไปสำหรับ QuranGPT รีเซ็ตแชทเพื่อเริ่มการสนทนาใหม่</string>
   <string name="chatview_reset_chat">รีเซ็ตแชท</string>
+  <string name="discount_badge_percent">ประหยัด %d%%</string>
+  <string name="subscribe_now">สมัครสมาชิกตอนนี้</string>
+  <string name="pro_benefit_no_ads">ไม่มีโฆษณา</string>
+  <string name="subscription_unavailable">ขณะนี้ไม่สามารถสมัครสมาชิกได้ โปรดลองอีกครั้งภายหลัง</string>
 </resources>

@@ -185,6 +185,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import com.google.android.ump.*
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import androidx.core.view.isVisible
 
@@ -287,8 +288,13 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private var lastSuraOnPage: Int = -1
   private var suraChangeCount: Int = 0
   private var interstitialAd: InterstitialAd? = null
+  private var interstitialLoading = false
   private var appOpenAdPending = false
   private var lastInterstitialTime: Long = 0
+  // Rattil: the sura-change count at the last shown interstitial; a chance without a loaded ad
+  // stays owed until the next change instead of waiting for the next multiple of the frequency
+  private var suraChangesAtLastInterstitial: Int = 0
+  private var interstitialMissLogged = false
 
   private lateinit var audioStatusRepositoryBridge: AudioStatusRepositoryBridge
   private lateinit var readingEventPresenterBridge: ReadingEventPresenterBridge
@@ -332,8 +338,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     // field injection
     pagerActivityComponent.inject(this)
     sharedPrefHelper = SharedPrefHelper(this)
-    billingHelper = BillingHelper.getInstance(this, this)
-    billingHelper?.queryPurchases()
+    // Rattil: billing registers in onResume(), so a purchase made in the chat reaches the reader
 
     isFoldableDeviceOpenAndVertical =
       savedInstanceState?.getBoolean(LAST_FOLDING_STATE, isFoldableDeviceOpenAndVertical)
@@ -416,10 +421,14 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         UserMessagingPlatform.loadAndShowConsentFormIfRequired(
           this
         ) { formError ->
+          com.appcoholic.ads.AdEvents.logConsentResult(
+            this, ci, formError?.let { "form_${it.errorCode}" }
+          )
           startAds() // --> hier erst deine Banner/Rewarded laden
         }
       },
       { requestError ->
+        com.appcoholic.ads.AdEvents.logConsentResult(this, ci, "request_${requestError.errorCode}")
         startAds()
       }
     )
@@ -504,23 +513,25 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   // ── Interstitial Ad (Sura Change) ───────────────────────────────────────
   private fun loadInterstitial() {
     if (sharedPrefHelper.isProUser() || !adsAllowed()) return
-    if (interstitialAd != null) return // already preloaded
+    if (interstitialAd != null || interstitialLoading) return // already preloaded or on its way
     // Only load if interstitial frequency is enabled via RC
     val freq = FirebaseRemoteConfig.getInstance()
       .getLong("sura_interstitial_freq").toInt()
     if (freq <= 0) return
+    interstitialLoading = true
     InterstitialAd.load(this, getString(R.string.admob_interstitial_id),
       AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
         override fun onAdLoaded(ad: InterstitialAd) {
+          interstitialLoading = false
           interstitialAd = ad
-          ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() { interstitialAd = null }
-            override fun onAdFailedToShowFullScreenContent(error: AdError) { interstitialAd = null }
-          }
         }
         override fun onAdFailedToLoad(error: LoadAdError) {
+          interstitialLoading = false
           interstitialAd = null
           Timber.w("Interstitial ad failed to load: %s", error.message)
+          com.appcoholic.ads.AdEvents.log(
+            this@PagerActivity, "ad_load_failed", "interstitial", "code" to error.code
+          )
         }
       })
   }
@@ -534,14 +545,46 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     if (!com.appcoholic.ads.AdGatePolicy.shouldShowInterstitial(
         isPro = false, adsAllowed = true, freq = freq,
         suraChangeCount = suraChangeCount,
-        now = System.currentTimeMillis(), lastShown = lastInterstitialTime
+        now = System.currentTimeMillis(), lastShown = lastInterstitialTime,
+        changesAtLastShown = suraChangesAtLastInterstitial
       )
     ) return
-    interstitialAd?.let {
-      it.show(this)
-      lastInterstitialTime = System.currentTimeMillis()
-      loadInterstitial() // preload next
-    } ?: loadInterstitial() // retry if previous load failed
+    val ad = interstitialAd
+    if (ad == null) {
+      // Rattil: the chance stays owed; the next sura change shows the ad once it has loaded
+      if (!interstitialMissLogged) {
+        interstitialMissLogged = true
+        com.appcoholic.ads.AdEvents.log(
+          this, "ad_opportunity_missed", "interstitial",
+          "reason" to if (interstitialLoading) "loading" else "not_loaded"
+        )
+      }
+      loadInterstitial()
+      return
+    }
+    interstitialAd = null
+    // Rattil: the next ad loads once this one is closed or failed. Loading right after show()
+    // did nothing (the shown ad was still set), so every other chance went without an ad.
+    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+      override fun onAdShowedFullScreenContent() {
+        // the gap and the count start only once the ad is really on screen
+        lastInterstitialTime = System.currentTimeMillis()
+        suraChangesAtLastInterstitial = suraChangeCount
+        interstitialMissLogged = false
+        com.appcoholic.ads.AdEvents.log(this@PagerActivity, "ad_shown", "interstitial")
+      }
+      override fun onAdDismissedFullScreenContent() {
+        if (!isFinishing && !isDestroyed) loadInterstitial()
+      }
+      override fun onAdFailedToShowFullScreenContent(error: AdError) {
+        Timber.w("Interstitial ad failed to show: %s", error.message)
+        com.appcoholic.ads.AdEvents.log(
+          this@PagerActivity, "ad_show_failed", "interstitial", "code" to error.code
+        )
+        if (!isFinishing && !isDestroyed) loadInterstitial()
+      }
+    }
+    ad.show(this)
   }
 
   private fun updateDualPageMode() {
@@ -1127,6 +1170,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   public override fun onResume() {
     super.onResume()
+    // Rattil: (re)take the billing callbacks; the chat's paywall takes them while it is open.
+    // The purchase query that follows applies a subscription bought or expired meanwhile.
+    billingHelper = BillingHelper.getInstance(this, this)
     quranSettings.registerPreferencesListener(themePreferencesListener)
     refreshQuranPages()
     adView?.resume()
@@ -1393,15 +1439,30 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   override fun onPurchasesUpdated(purchases: List<Purchase>) {
+    // a purchase flow result, not the user's complete list: it only ever unlocks pro
+    if (proPurchases(purchases).isNotEmpty()) applyProState(purchases)
+  }
+
+  override fun onPurchasesQueried(purchases: List<Purchase>) {
+    // the complete list of active subscriptions: also locks pro again once one expired
+    applyProState(purchases)
+  }
+
+  private fun proPurchases(purchases: List<Purchase>): List<Purchase> =
     // pending purchases (e.g. cash payments) must not unlock pro until they complete
-    val proPurchases = purchases.filter { purchase ->
+    purchases.filter { purchase ->
       purchase.purchaseState == Purchase.PurchaseState.PURCHASED &&
         purchase.products.any { it in PRO_SKUS }
     }
+
+  private fun applyProState(purchases: List<Purchase>) {
+    val proPurchases = proPurchases(purchases)
     val hasPro = proPurchases.isNotEmpty()
     sharedPrefHelper.setProUser(hasPro)
+    FirebaseAnalytics.getInstance(this).setUserProperty("is_pro", hasPro.toString())
     if (hasPro) {
       proPurchases.forEach { billingHelper?.acknowledgePurchase(it) }
+      interstitialAd = null
       adView?.destroy()
       adView = null
       adViewContainer.removeAllViews()

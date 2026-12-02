@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Ви впевнені, що хочете видалити вибрані повідомлення?</string>
   <string name="chatview_no_internet">Немає інтернету. Для чату потрібне підключення.</string>
   <string name="mnuAskBibleGPT">Запитайте QuranGPT</string>
-  <string name="chatview_quota_reached">Ви досягли своєї денної межі повідомлень. Щоб отримати необмежений доступ, оновіть додаток до QuranGPT Pro. Введіть \'інфо\' для деталей.</string>
   <string name="chatview_quota_reached_info">інфо</string>
   <string name="taptargetview_fap_biblegpt_title">Чат з QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Ваш особистий помічник з Корану. Задавайте питання, досліджуйте вірші або просіть молитви.</string>
@@ -45,4 +44,8 @@
   <string name="chatview_context_too_long_title">Чат занадто довгий</string>
   <string name="chatview_context_too_long_desc">Ця розмова стала занадто довгою для QuranGPT. Скиньте чат, щоб почати нову розмову.</string>
   <string name="chatview_reset_chat">Скинути чат</string>
+  <string name="discount_badge_percent">Заощаджуйте %d%%</string>
+  <string name="subscribe_now">Підписатися зараз</string>
+  <string name="pro_benefit_no_ads">Без реклами</string>
+  <string name="subscription_unavailable">Підписки зараз недоступні. Спробуйте пізніше.</string>
 </resources>

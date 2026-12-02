@@ -16,6 +16,12 @@ public class MessageQuotaManager {
     private static final String KEY_MESSAGE_COUNT = "messageCount";
     private static final String KEY_DATE = "date";
 
+    /**
+     * One lock for every instance: the paywall's reward resets through its own instance while the
+     * chat's refunds run on network threads.
+     */
+    private static final Object LOCK = new Object();
+
     private final SharedPreferences preferences;
     private int maxMessagesPerDay;
 
@@ -24,26 +30,46 @@ public class MessageQuotaManager {
         this.maxMessagesPerDay = maxMessagesPerDay;
     }
 
-    /**
-     * Updates the stored message count and returns whether the user can send another message.
-     */
-    public boolean incrementAndCheck() {
-        String today = getCurrentDate();
-        String storedDate = preferences.getString(KEY_DATE, "");
-        int messageCount = preferences.getInt(KEY_MESSAGE_COUNT, 0);
-
-        if (!today.equals(storedDate)) {
-            // New day, reset counter
-            messageCount = 0;
+    /** Whether the user may send another message today. Doesn't count anything. */
+    public boolean hasQuotaLeft() {
+        synchronized (LOCK) {
+            return messagesSentToday() < maxMessagesPerDay;
         }
+    }
 
-        messageCount++;
+    /** Counts a message that was actually sent to QuranGPT. */
+    public void consume() {
+        synchronized (LOCK) {
+            store(messagesSentToday() + 1);
+        }
+    }
+
+    /** Gives a message back whose answer never came (network error, empty answer). */
+    public void refund() {
+        synchronized (LOCK) {
+            int count = messagesSentToday();
+            if (count > 0) {
+                store(count - 1);
+            }
+        }
+    }
+
+    public int getMaxMessagesPerDay() {
+        return maxMessagesPerDay;
+    }
+
+    private int messagesSentToday() {
+        if (!getCurrentDate().equals(preferences.getString(KEY_DATE, ""))) {
+            return 0; // new day
+        }
+        return preferences.getInt(KEY_MESSAGE_COUNT, 0);
+    }
+
+    private void store(int messageCount) {
         preferences.edit()
-                .putString(KEY_DATE, today)
+                .putString(KEY_DATE, getCurrentDate())
                 .putInt(KEY_MESSAGE_COUNT, messageCount)
                 .apply();
-
-        return messageCount <= maxMessagesPerDay;
     }
 
     public void setMaxMessagesPerDay(int maxMessagesPerDay) {
@@ -54,10 +80,9 @@ public class MessageQuotaManager {
      * Resets the message counter for the current day.
      */
     public void resetQuota() {
-        preferences.edit()
-                .putString(KEY_DATE, getCurrentDate())
-                .putInt(KEY_MESSAGE_COUNT, 0)
-                .apply();
+        synchronized (LOCK) {
+            store(0);
+        }
     }
 
     private String getCurrentDate() {

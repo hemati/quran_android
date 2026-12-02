@@ -61,10 +61,22 @@ class AdGatePolicyTest {
     }
   }
 
-  @Test fun interstitial_fires_every_freq_after_gap() {
+  @Test fun interstitial_fires_freq_changes_after_the_last_shown_one() {
     assertThat(AdGatePolicy.shouldShowInterstitial(false, true, 4, suraChangeCount = 4, now = 10 * FIVE_MIN, lastShown = 0)).isTrue()
-    assertThat(AdGatePolicy.shouldShowInterstitial(false, true, 4, suraChangeCount = 8, now = 10 * FIVE_MIN, lastShown = 0)).isTrue()
-    assertThat(AdGatePolicy.shouldShowInterstitial(false, true, 4, suraChangeCount = 5, now = 10 * FIVE_MIN, lastShown = 0)).isFalse()
+    // shown at change 4 (at minute 5): the next one is due at change 8
+    for (count in 5..7) {
+      assertThat(
+        AdGatePolicy.shouldShowInterstitial(false, true, 4, suraChangeCount = count, now = 10 * FIVE_MIN, lastShown = FIVE_MIN, changesAtLastShown = 4)
+      ).isFalse()
+    }
+    assertThat(AdGatePolicy.shouldShowInterstitial(false, true, 4, suraChangeCount = 8, now = 10 * FIVE_MIN, lastShown = FIVE_MIN, changesAtLastShown = 4)).isTrue()
+  }
+
+  @Test fun interstitial_missed_chance_stays_due_on_the_next_change() {
+    // no ad was loaded at change 4: change 5 may show it instead of waiting for change 8
+    assertThat(AdGatePolicy.shouldShowInterstitial(false, true, 4, suraChangeCount = 5, now = 10 * FIVE_MIN, lastShown = 0, changesAtLastShown = 0)).isTrue()
+    // same when the 5-minute gap blocked the due change
+    assertThat(AdGatePolicy.shouldShowInterstitial(false, true, 4, suraChangeCount = 9, now = 2 * FIVE_MIN, lastShown = FIVE_MIN, changesAtLastShown = 4)).isTrue()
   }
 
   @Test fun interstitial_respects_5min_gap() {

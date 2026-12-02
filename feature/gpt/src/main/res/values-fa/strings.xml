@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">آیا مطمئن هستید که می‌خواهید پیام‌های انتخاب‌شده را حذف کنید؟</string>
   <string name="chatview_no_internet">اینترنت موجود نیست. چت نیاز به اتصال دارد.</string>
   <string name="mnuAskBibleGPT">از قرآنGPT بپرسید</string>
-  <string name="chatview_quota_reached">شما به حد روزانه پیام‌ها رسیده‌اید. برای دسترسی نامحدود، به افزونه قرآنGPT Pro ارتقا دهید. برای جزئیات \'اطلاعات\' را تایپ کنید.</string>
   <string name="chatview_quota_reached_info">اطلاعات</string>
   <string name="taptargetview_fap_biblegpt_title">چت با قرآنGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">دستیار شخصی شما برای قرآن. سوال بپرسید، آیات را کاوش کنید یا دعاها را درخواست کنید.</string>
@@ -46,4 +45,8 @@
   <string name="chatview_context_too_long_title">گفتگو بیش از حد طولانی است</string>
   <string name="chatview_context_too_long_desc">این گفتگو برای QuranGPT بیش از حد طولانی شده است. برای شروع گفتگوی جدید، گفتگو را بازنشانی کنید.</string>
   <string name="chatview_reset_chat">بازنشانی گفتگو</string>
+  <string name="discount_badge_percent">%d%% تخفیف</string>
+  <string name="subscribe_now">اکنون مشترک شوید</string>
+  <string name="pro_benefit_no_ads">بدون تبلیغات</string>
+  <string name="subscription_unavailable">اشتراک‌ها در حال حاضر در دسترس نیستند. لطفاً بعداً دوباره تلاش کنید.</string>
 </resources>

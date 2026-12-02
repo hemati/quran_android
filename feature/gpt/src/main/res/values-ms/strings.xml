@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Adakah anda pasti mahu memadam mesej yang dipilih?</string>
   <string name="chatview_no_internet">Tiada internet. Sembang memerlukan sambungan.</string>
   <string name="mnuAskBibleGPT">Tanya QuranGPT</string>
-  <string name="chatview_quota_reached">Anda telah mencapai had mesej harian anda. Untuk akses tanpa had, tingkatkan ke addon QuranGPT Pro. Taip \'info\' untuk maklumat lanjut.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Sembang dengan QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Pembantu peribadi anda untuk Al-Quran. Ajukan soalan, terokai ayat, atau minta doa.</string>
@@ -44,4 +43,8 @@
   <string name="chatview_context_too_long_title">Sembang terlalu panjang</string>
   <string name="chatview_context_too_long_desc">Perbualan ini terlalu panjang untuk QuranGPT. Set semula sembang untuk memulakan perbualan baharu.</string>
   <string name="chatview_reset_chat">Set semula sembang</string>
+  <string name="discount_badge_percent">Jimat %d%%</string>
+  <string name="subscribe_now">Langgan sekarang</string>
+  <string name="pro_benefit_no_ads">Tanpa iklan</string>
+  <string name="subscription_unavailable">Langganan tidak tersedia buat masa ini. Sila cuba lagi kemudian.</string>
 </resources>

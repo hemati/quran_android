@@ -8,7 +8,8 @@ package com.appcoholic.ads
  * `UserMessagingPlatform.getConsentInformation(ctx).canRequestAds()`. These
  * functions additionally encode the product policy:
  *   - app-open: only on a real warm foreground (never cold start), with a cooldown
- *   - interstitial: every N sura changes, min 5 min apart, NEVER the first change
+ *   - interstitial: every N sura changes, min 5 min apart, NEVER the first change;
+ *     a missed chance stays due until an ad is shown
  */
 object AdGatePolicy {
   const val DEFAULT_APP_OPEN_COOLDOWN_SEC = 14_400L      // 4 hours
@@ -43,9 +44,11 @@ object AdGatePolicy {
 
   /**
    * Whether to show the sura-change interstitial now. `suraChangeCount` is the
-   * post-increment count of real sura changes this session. Never fires on the
-   * first change (uses max(freq, 2) as the floor), then every `freq`-th change,
-   * with a 5-minute minimum gap.
+   * post-increment count of real sura changes this session, `changesAtLastShown` the count when
+   * the last interstitial was shown (0 before the first). Never fires on the first change (uses
+   * max(freq, 2) as the floor), then once at least `freq` changes passed since the last one, with
+   * a 5-minute minimum gap. A chance missed (no ad loaded, gap not over) stays due on the next
+   * change instead of waiting for the next multiple of `freq`.
    */
   fun shouldShowInterstitial(
     isPro: Boolean,
@@ -54,10 +57,11 @@ object AdGatePolicy {
     suraChangeCount: Int,
     now: Long,
     lastShown: Long,
+    changesAtLastShown: Int = 0,
   ): Boolean {
     if (isPro || !adsAllowed || freq <= 0) return false
     if (suraChangeCount < maxOf(freq, 2)) return false   // never the first sura change of the session
-    if (suraChangeCount % freq != 0) return false
+    if (suraChangeCount - changesAtLastShown < freq) return false
     return now - lastShown >= INTERSTITIAL_MIN_GAP_MS
   }
 }

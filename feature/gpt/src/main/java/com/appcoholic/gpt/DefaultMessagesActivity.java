@@ -156,6 +156,8 @@ public class DefaultMessagesActivity extends AppCompatActivity
 
   private String reference;
   private boolean isSubscribed = false;
+  /** Whether setUserSubscribed() has set up the ads for the current state yet. */
+  private boolean subscriptionApplied = false;
 
   private Menu menu;
   private Toolbar toolbar;
@@ -219,7 +221,7 @@ public class DefaultMessagesActivity extends AppCompatActivity
     initializeMessages();
     setupMessageInput();
     setupMessagesAdapter();
-    subscriptionDialog = new SubscriptionDialog(this);  // Add this line
+    subscriptionDialog = new SubscriptionDialog(this, SubscriptionDialog.SOURCE_CHAT_QUOTA);
     subscriptionDialog.setOnSubscriptionStatusChangedListener(this::setUserSubscribed);
   }
 
@@ -418,9 +420,14 @@ public class DefaultMessagesActivity extends AppCompatActivity
       return false;
     }
 
-    // Before sending a message
-    if (!isUserSubscribed() && !quotaManager.incrementAndCheck()) {
-      Toast.makeText(this, getString(R.string.chatview_quota_reached), Toast.LENGTH_LONG).show();
+    // Before sending a message. Only messages that reach QuranGPT count (offline and failed
+    // ones used to use up the daily limit too).
+    if (!isUserSubscribed() && !quotaManager.hasQuotaLeft()) {
+      Bundle quotaParams = new Bundle();
+      quotaParams.putLong("limit", quotaManager.getMaxMessagesPerDay());
+      firebaseAnalytics.logEvent("chat_quota_reached", quotaParams);
+      // the old text promised a 3-day trial (and a placeholder price) that Play doesn't offer
+      Toast.makeText(this, getString(R.string.upgrade_to_premium), Toast.LENGTH_LONG).show();
       subscriptionDialog.show();
       return false;
     } else {
@@ -442,12 +449,24 @@ public class DefaultMessagesActivity extends AppCompatActivity
       isTypingMessage.setCreatedAt(new Date());
       runOnUiThread(() -> messagesAdapter.addToStart(isTypingMessage, true));
 
+      final boolean counted = !isUserSubscribed();
+      if (counted) {
+        quotaManager.consume();
+      }
+
       // Use Responses API with File Search for grounded Quran answers
       ResponseCreateParams params = buildResponseParams(chatMessagesContext);
 
       client.responses().create(params)
-          .thenAcceptAsync(this::handleResponse)
+          .thenAcceptAsync(response -> {
+            if (!handleResponse(response) && counted) {
+              quotaManager.refund();
+            }
+          })
           .exceptionally(error -> {
+            if (counted) {
+              quotaManager.refund();
+            }
             Log.e(TAG, "Failed to get response", error);
             if (!isNetworkError(error)) {
               FirebaseCrashlytics.getInstance().recordException(error);
@@ -468,9 +487,10 @@ public class DefaultMessagesActivity extends AppCompatActivity
 
   /**
    * Handles the Response from the Responses API.
-   * Extracts the text content from the response output items.
+   * Extracts the text content from the response output items and shows it; returns false when
+   * the response had no text for the user.
    */
-  private void handleResponse(Response response) {
+  private boolean handleResponse(Response response) {
     StringBuilder responseText = new StringBuilder();
 
     for (ResponseOutputItem item : response.output()) {
@@ -494,7 +514,9 @@ public class DefaultMessagesActivity extends AppCompatActivity
       addMessageToFirestore(responseMessage);
 
       runOnUiThread(() -> messagesAdapter.addToStart(responseMessage, true));
+      return true;
     }
+    return false;
   }
 
   /**
@@ -615,10 +637,21 @@ public class DefaultMessagesActivity extends AppCompatActivity
   }
 
   private void setUserSubscribed(boolean subscribed) {
+    // the purchase query reports the state on every start; reloading the banner for an
+    // unchanged state only wasted ad requests
+    boolean unchanged = subscriptionApplied && subscribed == isSubscribed;
     isSubscribed = subscribed;
     if (sharedPreferences != null) {
       sharedPreferences.edit().putBoolean("isProUser", subscribed).apply();
     }
+    if (firebaseAnalytics != null) {
+      firebaseAnalytics.setUserProperty("is_pro", subscribed ? "true" : "false");
+    }
+    if (unchanged || isFinishing() || isDestroyed()) {
+      // a closed chat's paywall can still get the purchase query's answer: no ads for a dead window
+      return;
+    }
+    subscriptionApplied = true;
     if (adViewContainer != null) {
       if (subscribed) {
         if (adView != null) { adView.destroy(); adView = null; }

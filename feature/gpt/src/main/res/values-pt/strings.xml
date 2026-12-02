@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Tem certeza de que deseja excluir as mensagens selecionadas?</string>
   <string name="chatview_no_internet">Sem internet. O chat requer conexão.</string>
   <string name="mnuAskBibleGPT">Pergunte ao QuranGPT</string>
-  <string name="chatview_quota_reached">Você atingiu o seu limite diário de mensagens. Para acesso ilimitado, faça o upgrade para o addon QuranGPT Pro. Digite \'info\' para mais detalhes.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Converse com o QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Seu assistente pessoal para o Alcorão. Faça perguntas, explore versículos ou peça orações.</string>
@@ -45,4 +44,8 @@
   <string name="chatview_context_too_long_title">Chat muito longo</string>
   <string name="chatview_context_too_long_desc">Esta conversa ficou longa demais para o QuranGPT. Redefina o chat para iniciar uma nova conversa.</string>
   <string name="chatview_reset_chat">Redefinir chat</string>
+  <string name="discount_badge_percent">Economize %d%%</string>
+  <string name="subscribe_now">Assine agora</string>
+  <string name="pro_benefit_no_ads">Sem anúncios</string>
+  <string name="subscription_unavailable">As assinaturas não estão disponíveis no momento. Tente novamente mais tarde.</string>
 </resources>

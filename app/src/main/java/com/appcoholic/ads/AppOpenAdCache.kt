@@ -43,6 +43,7 @@ object AppOpenAdCache {
         override fun onAdFailedToLoad(error: LoadAdError) {
           loading = false
           Timber.w("App-open ad failed to load: %s", error.message)
+          AdEvents.log(context.applicationContext, "ad_load_failed", "app_open", "code" to error.code)
         }
       }
     )
@@ -61,10 +62,12 @@ object AppOpenAdCache {
     readyAd.fullScreenContentCallback = object : FullScreenContentCallback() {
       override fun onAdShowedFullScreenContent() {
         lastShownAt = System.currentTimeMillis()
+        AdEvents.log(appContext, "ad_shown", "app_open")
       }
 
       override fun onAdFailedToShowFullScreenContent(error: AdError) {
         Timber.w("App-open ad failed to show: %s", error.message)
+        AdEvents.log(appContext, "ad_show_failed", "app_open", "code" to error.code)
         preload(appContext, adUnitId)
       }
     }

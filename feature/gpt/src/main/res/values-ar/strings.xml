@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">هل أنت متأكد أنك تريد حذف الرسائل المحددة؟</string>
   <string name="chatview_no_internet">لا يوجد اتصال بالإنترنت. الدردشة تتطلب اتصال.</string>
   <string name="mnuAskBibleGPT">اسأل قرآنGPT</string>
-  <string name="chatview_quota_reached">لقد وصلت إلى الحد اليومي للرسائل. للحصول على وصول غير محدود، قم بالترقية إلى إضافة قرآنGPT برو. اكتب \'معلومات\' للحصول على التفاصيل.</string>
   <string name="chatview_quota_reached_info">معلومات</string>
   <string name="taptargetview_fap_biblegpt_title">الدردشة مع قرآنGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">مساعدك الشخصي للقرآن. اسأل الأسئلة، استكشف الآيات، أو اطلب الدعاء.</string>
@@ -45,4 +44,8 @@
   <string name="chatview_context_too_long_title">المحادثة طويلة جدًا</string>
   <string name="chatview_context_too_long_desc">أصبحت هذه المحادثة طويلة جدًا بالنسبة لـ QuranGPT. أعد تعيين المحادثة لبدء محادثة جديدة.</string>
   <string name="chatview_reset_chat">إعادة تعيين المحادثة</string>
+  <string name="discount_badge_percent">وفر %d%%</string>
+  <string name="subscribe_now">اشترك الآن</string>
+  <string name="pro_benefit_no_ads">بدون إعلانات</string>
+  <string name="subscription_unavailable">الاشتراكات غير متاحة حاليًا. يرجى المحاولة لاحقًا.</string>
 </resources>

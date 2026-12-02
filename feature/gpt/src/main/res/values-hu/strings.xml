@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Biztosan törölni szeretnéd a kiválasztott üzeneteket?</string>
   <string name="chatview_no_internet">Nincs internet. A csevegéshez kapcsolat szükséges.</string>
   <string name="mnuAskBibleGPT">Kérdezd meg a QuranGPT-t</string>
-  <string name="chatview_quota_reached">Elérted a napi üzenetküldési limitet. Korlátlan hozzáférésért frissítsd a QuranGPT Pro kiegészítőre. Részletekért írd be, hogy \'infó\'.</string>
   <string name="chatview_quota_reached_info">infó</string>
   <string name="taptargetview_fap_biblegpt_title">Beszélgess a QuranGPT-vel</string>
   <string name="taptargetview_fap_biblegpt_desc">A személyes Korán asszisztensed. Tegyél fel kérdéseket, fedezd fel a verseket, vagy kérj imát.</string>
@@ -46,4 +45,8 @@
   <string name="chatview_context_too_long_title">Túl hosszú beszélgetés</string>
   <string name="chatview_context_too_long_desc">Ez a beszélgetés túl hosszú a QuranGPT számára. Állítsd vissza a csevegést, hogy új beszélgetést kezdhess.</string>
   <string name="chatview_reset_chat">Csevegés visszaállítása</string>
+  <string name="discount_badge_percent">%d%%-os kedvezmény</string>
+  <string name="subscribe_now">Előfizetés most</string>
+  <string name="pro_benefit_no_ads">Reklámmentes</string>
+  <string name="subscription_unavailable">Az előfizetések jelenleg nem érhetők el. Kérjük, próbálja újra később.</string>
 </resources>

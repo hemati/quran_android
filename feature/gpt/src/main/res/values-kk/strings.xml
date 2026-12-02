@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Таңдалған хабарларды жойғыңыз келетініне сенімдісіз бе?</string>
   <string name="chatview_no_internet">Интернет жоқ. Чат байланыс талап етеді.</string>
   <string name="mnuAskBibleGPT">ҚұранGPT-ден сұраңыз</string>
-  <string name="chatview_quota_reached">Сіз күнделікті хабарлама лимитіне жеттіңіз. Шексіз қол жетімділік үшін ҚұранGPT Pro қосымшасына жаңартыңыз. Толығырақ ақпарат алу үшін \'инфо\' теріңіз.</string>
   <string name="chatview_quota_reached_info">инфо</string>
   <string name="taptargetview_fap_biblegpt_title">ҚұранGPT-мен сөйлесу</string>
   <string name="taptargetview_fap_biblegpt_desc">Сіздің жеке Құран көмекшіңіз. Сұрақтар қойыңыз, аяттарды зерттеңіз немесе дұғалар сұраңыз.</string>
@@ -45,4 +44,8 @@
   <string name="chatview_context_too_long_title">Чат тым ұзын</string>
   <string name="chatview_context_too_long_desc">Бұл сөйлесу QuranGPT үшін тым ұзын. Жаңа сөйлесуді бастау үшін чатты қалпына келтіріңіз.</string>
   <string name="chatview_reset_chat">Чатты қалпына келтіру</string>
+  <string name="discount_badge_percent">%d%% үнемдеңіз</string>
+  <string name="subscribe_now">Қазір жазылу</string>
+  <string name="pro_benefit_no_ads">Жарнамасыз</string>
+  <string name="subscription_unavailable">Жазылымдар қазір қолжетімсіз. Кейінірек қайталап көріңіз.</string>
 </resources>

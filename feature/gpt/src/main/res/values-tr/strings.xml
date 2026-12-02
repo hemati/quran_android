@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Seçili mesajları silmek istediğinizden emin misiniz?</string>
   <string name="chatview_no_internet">İnternet yok. Sohbet için bağlantı gerekiyor.</string>
   <string name="mnuAskBibleGPT">QuranGPT\'ye Sorun</string>
-  <string name="chatview_quota_reached">Günlük mesaj limitinize ulaştınız. Sınırsız erişim için QuranGPT Pro eklentisine yükseltin. Ayrıntılar için \'info\' yazın.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">QuranGPT ile Sohbet Edin</string>
   <string name="taptargetview_fap_biblegpt_desc">Kişisel Kur\'an asistanınız. Sorular sorun, ayetleri keşfedin veya dualar isteyin.</string>
@@ -44,4 +43,8 @@
   <string name="chatview_context_too_long_title">Sohbet çok uzun</string>
   <string name="chatview_context_too_long_desc">Bu sohbet QuranGPT için çok uzun. Yeni bir sohbet başlatmak için sohbeti sıfırlayın.</string>
   <string name="chatview_reset_chat">Sohbeti sıfırla</string>
+  <string name="discount_badge_percent">%%%d Tasarruf Edin</string>
+  <string name="subscribe_now">Şimdi abone ol</string>
+  <string name="pro_benefit_no_ads">Reklamsız</string>
+  <string name="subscription_unavailable">Abonelikler şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.</string>
 </resources>

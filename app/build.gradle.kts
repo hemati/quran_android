@@ -399,6 +399,8 @@ dependencies {
 
   implementation(platform(libs.firebase.bom))
   implementation("com.google.firebase:firebase-config")
+  // already in the APK through :feature:gpt; the fork's ad and billing events log directly
+  implementation("com.google.firebase:firebase-analytics")
 
 }
 

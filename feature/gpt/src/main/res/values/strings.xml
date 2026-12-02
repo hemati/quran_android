@@ -7,9 +7,6 @@
   <string name="chatview_no_internet">No internet. Chat requires connection.</string>
   <string name="mnuAskBibleGPT">Ask QuranGPT</string>
 <!--  <string name="chatview_quota_reached">You\'ve reached your daily message limit. Upgrade to QuranGPT Pro for unlimited access with a 3-day free trial. Cancel anytime. Type \'info\' for details.</string>-->
-  <string name="chatview_quota_reached">
-You\'ve reached your daily limit. Start your 3-day free trial for unlimited access to QuranGPT Pro (then XXPRICEXX/month). You can cancel anytime during the 3-day trial and won\'t be charged. Type \'info\' for more details.
-  </string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Chat with QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Your AI-powered Quran assistant. Ask questions, explore meanings, and seek guidance.</string>
@@ -52,4 +49,8 @@ You\'ve reached your daily limit. Start your 3-day free trial for unlimited acce
   <string name="chatview_context_too_long_title">Chat too long</string>
   <string name="chatview_context_too_long_desc">This conversation is too long for QuranGPT. Reset the chat to start a new conversation.</string>
   <string name="chatview_reset_chat">Reset chat</string>
+  <string name="discount_badge_percent">Save %d%%</string>
+  <string name="subscribe_now">Subscribe now</string>
+  <string name="pro_benefit_no_ads">No ads</string>
+  <string name="subscription_unavailable">Subscriptions are not available right now. Please try again later.</string>
 </resources>

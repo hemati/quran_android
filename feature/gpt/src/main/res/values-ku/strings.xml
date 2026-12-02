@@ -6,8 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">ئایا دڵنیایت کە دەتەوێت نامە دیاریکراوەکان بسڕیتەوە؟</string>
   <string name="chatview_no_internet">هیچ هەستە بە ئینتەرنێت نیە. چات پەیوەندییەک پێویستە.</string>
   <string name="mnuAskBibleGPT">پرسیار لە QuranGPT</string>
-  <string name="chatview_quota_reached">
-تەواوی بەرهەمهەیەنی ڕۆژانەکت گەیاندووە. ئەرەقی سەهەفتەییەکە بکە بە ئامادەبوونەوە بۆ ئەرێشتەی قورئان GPT Pro بە سنووردانێکی نەسەرەکی . هەر کاتیش لە ماوەی ئەم سەهەفتەیەدا شاردنەوە بکە و پارەیەکت دەچێت. جۆری \'زانیاری\' بنووسە بۆ زانیاری زۆرتر.</string>
   <string name="chatview_quota_reached_info">زانیاری</string>
   <string name="taptargetview_fap_biblegpt_title">چات کردن لەگەڵ QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">یارمەتی زانستی قورئان بە پشتیوانی AI. پرسیار بکە، ماناوەکان بزانە، و ڕێنمایی بەدوای بخوە.</string>
@@ -46,4 +44,8 @@
   <string name="chatview_context_too_long_title">گفتوگۆ زۆر درێژە</string>
   <string name="chatview_context_too_long_desc">ئەم گفتوگۆیە بۆ QuranGPT زۆر درێژە. گفتوگۆکە ڕێکبخەرەوە بۆ دەستپێکردنی گفتوگۆیەکی نوێ.</string>
   <string name="chatview_reset_chat">ڕێکخستنەوەی گفتوگۆ</string>
+  <string name="discount_badge_percent">%d%% پاشەکەوت</string>
+  <string name="subscribe_now">ئێستا بەشداربە</string>
+  <string name="pro_benefit_no_ads">بێ ڕیکلام</string>
+  <string name="subscription_unavailable">بەشداریکردن لە ئێستادا بەردەست نییە. تکایە دواتر هەوڵ بدەرەوە.</string>
 </resources>

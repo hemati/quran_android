@@ -2,6 +2,7 @@ package com.appcoholic.gpt;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -23,6 +24,7 @@ import com.google.firebase.analytics.FirebaseAnalytics;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class BillingHelper {
@@ -36,13 +38,33 @@ public class BillingHelper {
   private BillingUpdatesListener billingUpdatesListener;
   private FirebaseAnalytics firebaseAnalytics;
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  /** Where the running purchase flow was started from (paywall source), for the funnel events. */
+  private String purchaseSource = "unknown";
+  private String purchaseProductId = "";
+
+  private static final long[] ACK_RETRY_DELAYS_MS = {5_000L, 30_000L, 120_000L};
+  /**
+   * Counts completed purchases. A purchase query started before one completed may answer with the
+   * old state (no subscription) after the purchase already unlocked pro; such an answer is
+   * dropped and the query repeated, so it can't lock pro again.
+   */
+  private final AtomicInteger completedPurchases = new AtomicInteger();
 
 
   public interface BillingUpdatesListener {
     void onBillingClientSetupFinished();
+    /** New or changed purchases from a purchase flow; not the user's full list. */
     void onPurchasesUpdated(List<Purchase> purchases);
     void onPurchaseAcknowledged(Purchase purchase);
     void onPurchaseError(String error);
+
+    /**
+     * The user's complete list of active subscriptions (queryPurchases). Unlike
+     * onPurchasesUpdated, an empty list here means the user has no subscription (any more).
+     */
+    default void onPurchasesQueried(List<Purchase> purchases) {
+      onPurchasesUpdated(purchases);
+    }
   }
 
   public interface ProductDetailsResponseListener {
@@ -115,6 +137,12 @@ public class BillingHelper {
 
   private void startConnection() {
     BillingClient client = client();
+    if (client.getConnectionState() == BillingClient.ConnectionState.CONNECTING) {
+      // a second startConnection() while connecting fails with DEVELOPER_ERROR ("already in the
+      // process of connecting"), which logged billing_setup_failed and showed a purchase error;
+      // the pending connection posts onBillingClientSetupFinished to the current listener
+      return;
+    }
     if (client.isReady()) {
       // a listener registered after the connection was set up never gets onBillingSetupFinished;
       // post so callers that are still being constructed (getInstance) are fully initialized
@@ -147,27 +175,78 @@ public class BillingHelper {
   };
 
   private void handlePurchaseUpdate(BillingResult billingResult, List<Purchase> purchases) {
-    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && purchases != null) {
+    int code = billingResult.getResponseCode();
+    if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
       Log.d(TAG, "Purchases updated");
+      if (containsPurchased(purchases)) {
+        completedPurchases.incrementAndGet();
+      }
+      for (Purchase purchase : purchases) {
+        logPurchaseEvent(purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED
+            ? "purchase_completed" : "purchase_pending", productIdOf(purchase), null);
+      }
       notifyListener(l -> l.onPurchasesUpdated(purchases));
-    } else if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.USER_CANCELED) {
+    } else if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
       Log.d(TAG, "Purchase canceled by user");
-      notifyListener(l -> l.onPurchaseError("Purchase canceled"));
+      logPurchaseEvent("purchase_cancelled", purchaseProductId, null);
+      // not an error: the user closed the Play sheet, the paywall stays open
+    } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+      // the subscription exists already (e.g. bought on another device): restore it
+      logPurchaseEvent("purchase_failed", purchaseProductId, "already_owned");
+      queryPurchases();
     } else {
       String errorMsg = "Purchase failed: " + billingResult.getDebugMessage();
       Log.e(TAG, errorMsg);
+      logPurchaseEvent("purchase_failed", purchaseProductId, "code_" + code);
       notifyListener(l -> l.onPurchaseError(errorMsg));
     }
   }
 
+  private static boolean containsPurchased(List<Purchase> purchases) {
+    for (Purchase purchase : purchases) {
+      if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static String productIdOf(Purchase purchase) {
+    List<String> products = purchase.getProducts();
+    return products.isEmpty() ? "" : products.get(0);
+  }
+
+  private void logPurchaseEvent(String event, String productId, String reason) {
+    Bundle params = new Bundle();
+    params.putString("source", purchaseSource);
+    params.putString("product_id", productId != null ? productId : "");
+    if (reason != null) {
+      params.putString("reason", reason);
+    }
+    firebaseAnalytics.logEvent(event, params);
+  }
+
+  /** Called by the paywall when it starts a purchase or fails before the Play sheet opens. */
+  public void logPurchaseFailure(String source, String productId, String reason) {
+    purchaseSource = source;
+    purchaseProductId = productId;
+    logPurchaseEvent("purchase_failed", productId, reason);
+  }
+
   public void queryPurchases() {
+    final int purchasesAtStart = completedPurchases.get();
     client().queryPurchasesAsync(
         QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.SUBS)
             .build(),
         (billingResult, purchases) -> {
           if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-            notifyListener(l -> l.onPurchasesUpdated(purchases));
+            if (purchasesAtStart != completedPurchases.get() && !containsPurchased(purchases)) {
+              // out of date: a purchase completed while this query ran
+              queryPurchases();
+              return;
+            }
+            notifyListener(l -> l.onPurchasesQueried(purchases));
           } else {
             Log.e(TAG, "Error querying purchases: " + billingResult.getDebugMessage());
           }
@@ -199,11 +278,29 @@ public class BillingHelper {
         }
       } else {
         Log.e(TAG, "Error querying product details: " + billingResult.getDebugMessage());
+        // an empty answer, so a waiting buy button can tell the user instead of doing nothing
+        if (listener != null) {
+          mainHandler.post(() -> listener.onProductDetailsResponse(new ArrayList<>()));
+        }
       }
     });
   }
 
-  public void launchBillingFlow(ProductDetails productDetails, String offerToken) {
+  public void launchBillingFlow(ProductDetails productDetails, String offerToken, String source,
+      String offerType) {
+    purchaseSource = source;
+    purchaseProductId = productDetails.getProductId();
+    if (activity == null || activity.isFinishing()) {
+      logPurchaseEvent("purchase_failed", purchaseProductId, "no_activity");
+      notifyListener(l -> l.onPurchaseError("Purchase could not be started"));
+      return;
+    }
+    Bundle params = new Bundle();
+    params.putString("source", source);
+    params.putString("product_id", purchaseProductId);
+    params.putString("offer", offerType);
+    firebaseAnalytics.logEvent("purchase_started", params);
+
     List<BillingFlowParams.ProductDetailsParams> productDetailsParamsList = new ArrayList<>();
     productDetailsParamsList.add(
         BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -219,25 +316,44 @@ public class BillingHelper {
     BillingResult result = client().launchBillingFlow(this.activity, billingFlowParams);
     if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
       Log.e(TAG, "Error launching billing flow: " + result.getDebugMessage());
+      logPurchaseEvent("purchase_failed", purchaseProductId, "launch_" + result.getResponseCode());
       notifyListener(l -> l.onPurchaseError(result.getDebugMessage()));
     }
   }
 
   public void acknowledgePurchase(Purchase purchase) {
-    if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
-      AcknowledgePurchaseParams acknowledgePurchaseParams =
-          AcknowledgePurchaseParams.newBuilder()
-              .setPurchaseToken(purchase.getPurchaseToken())
-              .build();
+    acknowledgePurchase(purchase, 0);
+  }
 
-      client().acknowledgePurchase(acknowledgePurchaseParams, billingResult -> {
-        if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-          notifyListener(l -> l.onPurchaseAcknowledged(purchase));
-        } else {
-          Log.e(TAG, "Failed to acknowledge purchase: " + billingResult.getDebugMessage());
-        }
-      });
+  /**
+   * Play refunds a subscription that isn't acknowledged within 3 days, so a failed
+   * acknowledgement is retried a few times instead of waiting for the next app start.
+   */
+  private void acknowledgePurchase(Purchase purchase, int attempt) {
+    if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED || purchase.isAcknowledged()) {
+      return;
     }
+    AcknowledgePurchaseParams acknowledgePurchaseParams =
+        AcknowledgePurchaseParams.newBuilder()
+            .setPurchaseToken(purchase.getPurchaseToken())
+            .build();
+
+    client().acknowledgePurchase(acknowledgePurchaseParams, billingResult -> {
+      if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+        notifyListener(l -> l.onPurchaseAcknowledged(purchase));
+      } else {
+        Log.e(TAG, "Failed to acknowledge purchase: " + billingResult.getDebugMessage());
+        Bundle params = new Bundle();
+        params.putString("product_id", productIdOf(purchase));
+        params.putLong("code", billingResult.getResponseCode());
+        params.putLong("attempt", attempt + 1);
+        firebaseAnalytics.logEvent("purchase_ack_failed", params);
+        if (attempt < ACK_RETRY_DELAYS_MS.length) {
+          mainHandler.postDelayed(() -> acknowledgePurchase(purchase, attempt + 1),
+              ACK_RETRY_DELAYS_MS[attempt]);
+        }
+      }
+    });
   }
 
 

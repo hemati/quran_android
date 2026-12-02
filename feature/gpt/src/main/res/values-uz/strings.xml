@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Tanlangan xabarlarni o\'chirmoqchi ekanligingizga ishonchingiz komilmi?</string>
   <string name="chatview_no_internet">Internet yo\'q. Chat uchun ulanish talab qilinadi.</string>
   <string name="mnuAskBibleGPT">QuranGPT\'dan so\'rang</string>
-  <string name="chatview_quota_reached">Siz kunlik xabarlar limitiga yetdingiz. Cheksiz kirish uchun, QuranGPT Pro qo\'shimchasiga yangilang. Tafsilotlar uchun \'info\' ni yozing.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">QuranGPT bilan suhbatlashing</string>
   <string name="taptargetview_fap_biblegpt_desc">Shaxsiy Qur\'on yordamchingiz. Savollar bering, oyatlarni o\'rganing yoki duolarni so\'rang.</string>
@@ -44,4 +43,8 @@
   <string name="chatview_context_too_long_title">Suhbat juda uzun</string>
   <string name="chatview_context_too_long_desc">Bu suhbat QuranGPT uchun juda uzun. Yangi suhbat boshlash uchun suhbatni qayta o\'rnating.</string>
   <string name="chatview_reset_chat">Suhbatni qayta o\'rnatish</string>
+  <string name="discount_badge_percent">%d%% tejang</string>
+  <string name="subscribe_now">Hozir obuna bo‘ling</string>
+  <string name="pro_benefit_no_ads">Reklamasiz</string>
+  <string name="subscription_unavailable">Obunalar hozircha mavjud emas. Keyinroq qayta urinib ko‘ring.</string>
 </resources>

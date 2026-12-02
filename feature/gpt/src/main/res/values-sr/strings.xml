@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Да ли сте сигурни да желите да обришете изабране поруке?</string>
   <string name="chatview_no_internet">Нема интернета. За ћаскање је потребна веза.</string>
   <string name="mnuAskBibleGPT">Питајте QuranGPT</string>
-  <string name="chatview_quota_reached">Достигли сте дневни лимит порука. За неограничен приступ, надоградите на додатак QuranGPT Pro. Укуцајте \'инфо\' за детаље.</string>
   <string name="chatview_quota_reached_info">инфо</string>
   <string name="taptargetview_fap_biblegpt_title">Ћаскајте са QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Ваш лични асистент за Куран. Постављајте питања, истражујте стихове или затражите молитве.</string>
@@ -46,4 +45,8 @@
   <string name="chatview_context_too_long_title">Разговор је предугачак</string>
   <string name="chatview_context_too_long_desc">Овај разговор је предугачак за QuranGPT. Ресетујте разговор да бисте започели нови.</string>
   <string name="chatview_reset_chat">Ресетуј разговор</string>
+  <string name="discount_badge_percent">Уштедите %d%%</string>
+  <string name="subscribe_now">Претплатите се сада</string>
+  <string name="pro_benefit_no_ads">Без реклама</string>
+  <string name="subscription_unavailable">Претплате тренутно нису доступне. Покушајте поново касније.</string>
 </resources>

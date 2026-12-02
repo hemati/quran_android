@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Är du säker på att du vill radera de valda meddelandena?</string>
   <string name="chatview_no_internet">Ingen internetanslutning. Chatt kräver en anslutning.</string>
   <string name="mnuAskBibleGPT">Fråga QuranGPT</string>
-  <string name="chatview_quota_reached">Du har nått din dagliga gräns för meddelanden. För obegränsad tillgång, uppgradera till QuranGPT Pro-tillägget. Skriv \'info\' för mer information.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Chatta med QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Din personliga assistent för Koranen. Ställ frågor, utforska verser eller be om böner.</string>
@@ -46,4 +45,8 @@
   <string name="chatview_context_too_long_title">Chatten är för lång</string>
   <string name="chatview_context_too_long_desc">Den här konversationen är för lång för QuranGPT. Återställ chatten för att starta en ny konversation.</string>
   <string name="chatview_reset_chat">Återställ chatten</string>
+  <string name="discount_badge_percent">Spara %d%%</string>
+  <string name="subscribe_now">Prenumerera nu</string>
+  <string name="pro_benefit_no_ads">Inga annonser</string>
+  <string name="subscription_unavailable">Prenumerationer är inte tillgängliga just nu. Försök igen senare.</string>
 </resources>

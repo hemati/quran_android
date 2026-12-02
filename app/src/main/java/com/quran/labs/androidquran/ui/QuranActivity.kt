@@ -350,7 +350,7 @@ class QuranActivity : AppCompatActivity(),
     ) {
       var subscriptionDialog: SubscriptionDialog? = null
       if(showProDialog) {
-        subscriptionDialog = SubscriptionDialog(this)
+        subscriptionDialog = SubscriptionDialog(this, SubscriptionDialog.SOURCE_ONBOARDING)
       }
       val slidingTabStrip = findViewById<SlidingTabLayout>(R.id.indicator).mTabStrip as SlidingTabStrip
       val firstTabView = slidingTabStrip.getChildAt(0)

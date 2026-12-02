@@ -15,6 +15,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatButton;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -40,21 +41,33 @@ import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 
 public class SubscriptionDialog extends Dialog implements BillingHelper.BillingUpdatesListener{
 
+  /** Paywall sources for the funnel events (parameter `source`). */
+  public static final String SOURCE_CHAT_QUOTA = "chat_quota";
+  public static final String SOURCE_ONBOARDING = "onboarding";
+
+  static final String MONTHLY_PRODUCT_ID = "qurangpt_subscription";
+  static final String YEARLY_PRODUCT_ID = "qurangpt_subscription_yearly";
+
   private SubscriptionPlan selectedPlan = SubscriptionPlan.YEARLY;
   private boolean isGPTPro;
+  /** The pro state last reported to the listener; null until the first purchase query. */
+  @Nullable private Boolean reportedPro;
 
   private enum SubscriptionPlan {
     MONTHLY, YEARLY
   }
 
-  private String monthlyPlanPrice = "0.99$";
-  private String yearlyPlanPrice = "8.49$";
+  private final Activity hostActivity;
+  private final String source;
+  private final Map<String, ProductDetails> productDetailsById = new HashMap<>();
 
   private BillingHelper billingHelper;
 
@@ -65,6 +78,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
   private RewardedAd rewardedAd;
   private String rewardedAdUnitId;
 
+  private AppCompatButton upgradeButton;
   private AppCompatButton watchAdButton;
   private ProgressBar watchAdProgress;
   private int rewardedAdFailCount = 0;
@@ -79,7 +93,13 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
   }
 
   public SubscriptionDialog(@NonNull Activity activity) {
+    this(activity, "unknown");
+  }
+
+  public SubscriptionDialog(@NonNull Activity activity, @NonNull String source) {
     super(activity);
+    this.hostActivity = activity;
+    this.source = source;
 
     requestWindowFeature(Window.FEATURE_NO_TITLE);
     rewardedAdUnitId = activity.getString(R.string.admob_rewarded_id);
@@ -118,7 +138,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     final LinearLayout monthlyPlanLayout = findViewById(R.id.monthly_plan_card);
     final LinearLayout yearlyPlanLayout = findViewById(R.id.yearly_plan_card);
 
-    AppCompatButton upgradeButton = findViewById(R.id.upgrade_button);
+    upgradeButton = findViewById(R.id.upgrade_button);
     watchAdButton = findViewById(R.id.watch_ad_button);
     watchAdProgress = findViewById(R.id.watch_ad_progress);
     TextView closeOverlay = findViewById(R.id.close_overlay);
@@ -128,32 +148,41 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     String rewardedText = getContext().getString(R.string.watch_ad_get_questions, (int) maxMessages);
     watchAdButton.setText(rewardedText);
 
+    // "Daily limit reached" is only true when the chat limit opened the paywall
+    if (!SOURCE_CHAT_QUOTA.equals(source)) {
+      TextView title = findViewById(R.id.overlay_title);
+      title.setText(R.string.qurangpt_pro);
+    }
+    // pro also removes all ads; the benefit list didn't say so
+    TextView description = findViewById(R.id.overlay_description);
+    description.setText(getContext().getString(R.string.premium_features_description).trim()
+        + "\n • " + getContext().getString(R.string.pro_benefit_no_ads) + ".");
+
     highlightSelectedPlan(yearlyPlanLayout, monthlyPlanLayout);
 
     monthlyPlanLayout.setOnClickListener(view -> {
       selectedPlan = SubscriptionPlan.MONTHLY;
       highlightSelectedPlan(monthlyPlanLayout, yearlyPlanLayout);
+      updateOfferUI();
     });
 
     yearlyPlanLayout.setOnClickListener(view -> {
       selectedPlan = SubscriptionPlan.YEARLY;
       highlightSelectedPlan(yearlyPlanLayout, monthlyPlanLayout);
+      updateOfferUI();
     });
 
-    upgradeButton.setOnClickListener(view -> initiateSubscriptionPurchase(
-        selectedPlan == SubscriptionPlan.MONTHLY ? "qurangpt_subscription" : "qurangpt_subscription_yearly"));
+    upgradeButton.setOnClickListener(view -> initiateSubscriptionPurchase(selectedProductId()));
 
-    closeOverlay.setOnClickListener(view -> dismiss());
+    closeOverlay.setOnClickListener(view -> {
+      logEvent("paywall_dismissed", null);
+      dismiss();
+    });
 
-    // Hide entire rewarded section and or-divider if already used today
-    if (hasReachedDailyRewardedLimit()) {
-      View rewardedSection = findViewById(R.id.rewarded_section);
-      if (rewardedSection != null) rewardedSection.setVisibility(View.GONE);
-      View orDivider = findViewById(R.id.or_divider);
-      if (orDivider != null) orDivider.setVisibility(View.GONE);
-    }
+    updateRewardedVisibility();
 
     watchAdButton.setOnClickListener(v -> {
+      logEvent("rewarded_requested", null);
       watchAdButton.setEnabled(false);
       watchAdButton.setVisibility(View.GONE);
       if (watchAdProgress != null) {
@@ -161,11 +190,32 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
       }
       requestConsentThenLoadRewarded();
     });
+
+    updateOfferUI();
+  }
+
+  /** Hides the rewarded section and or-divider once the rewards are used up for today. */
+  private void updateRewardedVisibility() {
+    if (!hasReachedDailyRewardedLimit()) return;
+    View rewardedSection = findViewById(R.id.rewarded_section);
+    if (rewardedSection != null) rewardedSection.setVisibility(View.GONE);
+    View orDivider = findViewById(R.id.or_divider);
+    if (orDivider != null) orDivider.setVisibility(View.GONE);
+  }
+
+  private String selectedProductId() {
+    return selectedPlan == SubscriptionPlan.MONTHLY ? MONTHLY_PRODUCT_ID : YEARLY_PRODUCT_ID;
   }
 
   private void highlightSelectedPlan(LinearLayout selectedLayout, LinearLayout unselectedLayout) {
     selectedLayout.setBackgroundResource(R.drawable.selected_plan_background);
     unselectedLayout.setBackgroundResource(R.drawable.unselected_plan_background);
+  }
+
+  private void logEvent(String name, @Nullable Bundle extra) {
+    Bundle params = extra != null ? extra : new Bundle();
+    params.putString("source", source);
+    firebaseAnalytics.logEvent(name, params);
   }
 
   private void requestConsentThenLoadRewarded() {
@@ -193,8 +243,6 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
                   activity,
                   formError -> {
                     // formError != null ist kein Blocker; Ads dürfen (non-personalized) geladen werden
-                    ConsentInformation updatedConsentInformation =
-                        UserMessagingPlatform.getConsentInformation(activity);
                     loadRewardedAd();
                   }
               );
@@ -216,9 +264,17 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     return UserMessagingPlatform.getConsentInformation(activity).canRequestAds();
   }
 
+  private void logRewardedFailure(String stage, int code) {
+    Bundle params = new Bundle();
+    params.putString("stage", stage);
+    params.putLong("code", code);
+    logEvent("rewarded_failed", params);
+  }
+
   private void loadRewardedAd() {
     if (!canRequestAds()) {
       Log.w("SubscriptionDialog", "Skipping rewarded ad request: UMP consent not available yet.");
+      logRewardedFailure("no_consent", 0);
       Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
       resetWatchAdUi();
       return;
@@ -229,6 +285,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
       public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
         rewardedAd = null;
         rewardedAdFailCount++;
+        logRewardedFailure("load", loadAdError.getCode());
         Log.e("SubscriptionDialog", "Ad failed to load (attempt " + rewardedAdFailCount + "): " + loadAdError.getMessage());
         if (rewardedAdFailCount >= MAX_REWARDED_FAIL_RETRIES) {
           Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
@@ -262,6 +319,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
       @Override
       public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
         rewardedAd = null;
+        logRewardedFailure("show", adError.getCode());
         Log.e("SubscriptionDialog", "Ad failed to show: " + adError.getMessage());
         Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
         resetWatchAdUi();
@@ -275,10 +333,11 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     });
 
     rewardedAd.show(activity, rewardItem -> {
-      if (activity instanceof DefaultMessagesActivity) {
-        ((DefaultMessagesActivity) activity).resetDailyChatLimit();
-      }
+      // the quota lives in the default preferences, so the reward works from every paywall
+      // (from the onboarding paywall it used to reset nothing)
+      new MessageQuotaManager(activity, 0).resetQuota();
       markAdWatchedToday();
+      logEvent("rewarded_earned", null);
       dismiss();
       Toast.makeText(activity, "Limit reset! You can now send more messages.", Toast.LENGTH_SHORT).show();
     });
@@ -328,82 +387,146 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
 
   @Override
   public void onBillingClientSetupFinished() {
-    List<String> productIds = Arrays.asList("qurangpt_subscription", "qurangpt_subscription_yearly");
+    List<String> productIds = Arrays.asList(MONTHLY_PRODUCT_ID, YEARLY_PRODUCT_ID);
     billingHelper.queryProductDetails(productIds, productDetailsList -> {
       for (ProductDetails productDetails : productDetailsList) {
-        if (productDetails.getProductId().equals("qurangpt_subscription")) {
-          monthlyPlanPrice = extractLocalizedPrice(productDetails);
-        } else if (productDetails.getProductId().equals("qurangpt_subscription_yearly")) {
-          yearlyPlanPrice = extractLocalizedPrice(productDetails);
-        }
+        productDetailsById.put(productDetails.getProductId(), productDetails);
       }
-      updatePriceUI();
+      updateOfferUI();
     });
     billingHelper.queryPurchases();
   }
 
   private void initiateSubscriptionPurchase(String subscriptionId) {
+    ProductDetails cached = productDetailsById.get(subscriptionId);
+    if (cached != null) {
+      launchPurchase(cached);
+      return;
+    }
+    // the details didn't arrive yet (or failed): ask again, and tell the user if they still fail
+    if (upgradeButton != null) upgradeButton.setEnabled(false);
     billingHelper.queryProductDetails(Collections.singletonList(subscriptionId), productDetailsList -> {
+      if (upgradeButton != null) upgradeButton.setEnabled(true);
       for (ProductDetails productDetails : productDetailsList) {
         if (productDetails.getProductId().equals(subscriptionId)) {
-          String offerToken = productDetails.getSubscriptionOfferDetails().get(0).getOfferToken();
-          billingHelper.launchBillingFlow(productDetails, offerToken);
+          productDetailsById.put(subscriptionId, productDetails);
+          updateOfferUI();
+          // the answer can come late: not after the paywall was closed or another plan chosen
+          if (isShowing() && subscriptionId.equals(selectedProductId())) {
+            launchPurchase(productDetails);
+          }
           return;
         }
       }
+      if (!isShowing()) return;
+      billingHelper.logPurchaseFailure(source, subscriptionId, "product_unavailable");
+      Toast.makeText(getContext(), R.string.subscription_unavailable, Toast.LENGTH_LONG).show();
     });
   }
 
-  private String extractLocalizedPrice(ProductDetails productDetails) {
-    List<ProductDetails.SubscriptionOfferDetails> offerDetails = productDetails.getSubscriptionOfferDetails();
-    if (offerDetails != null && !offerDetails.isEmpty()) {
-      for (ProductDetails.SubscriptionOfferDetails offer : offerDetails) {
-        List<ProductDetails.PricingPhase> pricingPhases = offer.getPricingPhases().getPricingPhaseList();
-        ProductDetails.PricingPhase regularPricingPhase = null;
-
-        // Iterate through the phases to find the first non-trial/non-introductory phase
-        for (ProductDetails.PricingPhase pricingPhase : pricingPhases) {
-          if (pricingPhase.getBillingPeriod().equals("P1M") || pricingPhase.getBillingPeriod().equals("P1Y")) {
-            // Assuming that the regular billing period is either 1 month (P1M) or 1 year (P1Y)
-            regularPricingPhase = pricingPhase;
-            break;
-          }
-        }
-
-        // Return the formatted price if a regular pricing phase is found
-        if (regularPricingPhase != null) {
-          return regularPricingPhase.getFormattedPrice();
-        }
-      }
-    }
-    return "Unavailable";
-  }
-
-
-  private void updatePriceUI() {
-    TextView monthlyPriceTextView = findViewById(R.id.monthly_plan_price);
-    TextView yearlyPriceTextView = findViewById(R.id.yearly_plan_price);
-    if (monthlyPriceTextView == null || yearlyPriceTextView == null) {
-      // prices can arrive before the dialog is shown; show() fills them in
+  private void launchPurchase(ProductDetails productDetails) {
+    ProductDetails.SubscriptionOfferDetails offer = SubscriptionOffers.chooseOffer(productDetails);
+    if (offer == null) {
+      billingHelper.logPurchaseFailure(source, productDetails.getProductId(), "no_offer");
+      Toast.makeText(getContext(), R.string.subscription_unavailable, Toast.LENGTH_LONG).show();
       return;
     }
+    // something may have registered with billing since show() (e.g. a reader opened under the
+    // onboarding paywall): take it back, so the Play sheet opens on this paywall's activity
+    billingHelper = BillingHelper.getInstance(hostActivity, this);
+    billingHelper.launchBillingFlow(productDetails, offer.getOfferToken(), source,
+        SubscriptionOffers.freeTrialPeriod(offer) != null ? "trial" : "base");
+  }
 
-    monthlyPriceTextView.setText(monthlyPlanPrice);
-    yearlyPriceTextView.setText(yearlyPlanPrice);
+  /** Prices, savings badge, buy-button text and trial terms from the offers Play returned. */
+  private void updateOfferUI() {
+    TextView monthlyPriceTextView = findViewById(R.id.monthly_plan_price);
+    TextView yearlyPriceTextView = findViewById(R.id.yearly_plan_price);
+    if (monthlyPriceTextView == null || yearlyPriceTextView == null || upgradeButton == null) {
+      // prices can arrive before the dialog is shown; setupViews() fills them in
+      return;
+    }
+    ProductDetails monthly = productDetailsById.get(MONTHLY_PRODUCT_ID);
+    ProductDetails yearly = productDetailsById.get(YEARLY_PRODUCT_ID);
+    // the renewal price of the offer the button buys, so price and purchase can't differ
+    ProductDetails.PricingPhase monthlyBase = SubscriptionOffers.renewalPricingPhase(monthly);
+    ProductDetails.PricingPhase yearlyBase = SubscriptionOffers.renewalPricingPhase(yearly);
+    monthlyPriceTextView.setText(monthlyBase != null ? monthlyBase.getFormattedPrice() : "…");
+    yearlyPriceTextView.setText(yearlyBase != null ? yearlyBase.getFormattedPrice() : "…");
+
+    TextView discountBadge = findViewById(R.id.discount_badge);
+    int savings = SubscriptionOffers.yearlySavingsPercent(monthlyBase, yearlyBase);
+    if (savings >= 5) {
+      discountBadge.setText(getContext().getString(R.string.discount_badge_percent, savings));
+      discountBadge.setVisibility(View.VISIBLE);
+    } else {
+      discountBadge.setVisibility(View.GONE);
+    }
+
+    // promise the free week only when Play offers it to this user for the selected plan
+    ProductDetails selected = productDetailsById.get(selectedProductId());
+    ProductDetails.SubscriptionOfferDetails offer =
+        selected != null ? SubscriptionOffers.chooseOffer(selected) : null;
+    boolean freeWeek = SubscriptionOffers.isFreeWeek(
+        offer != null ? SubscriptionOffers.freeTrialPeriod(offer) : null);
+    upgradeButton.setText(freeWeek ? R.string.upgrade_now : R.string.subscribe_now);
+    View trialConditions = findViewById(R.id.trial_conditions);
+    trialConditions.setVisibility(freeWeek ? View.VISIBLE : View.GONE);
+  }
+
+  private static boolean isProPurchase(Purchase purchase) {
+    // pending purchases (e.g. cash payments) must not unlock pro until they complete
+    return purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED
+        && (purchase.getProducts().contains(MONTHLY_PRODUCT_ID)
+            || purchase.getProducts().contains(YEARLY_PRODUCT_ID));
+  }
+
+  private boolean hasActivePro(List<Purchase> purchases) {
+    for (Purchase purchase : purchases) {
+      if (isProPurchase(purchase)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private void reportPro(boolean pro) {
+    isGPTPro = pro;
+    if (reportedPro != null && reportedPro == pro) {
+      return;
+    }
+    reportedPro = pro;
+    if (subscriptionStatusChangedListener != null) {
+      subscriptionStatusChangedListener.onSubscriptionStatusChanged(pro);
+    }
   }
 
   @Override
   public void onPurchasesUpdated(List<Purchase> purchases) {
+    // a purchase flow result: only ever unlocks, the list isn't the user's complete state
+    if (!hasActivePro(purchases)) {
+      return;
+    }
     for (Purchase purchase : purchases) {
-      // pending purchases (e.g. cash payments) must not unlock pro until they complete
-      if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) {
-        continue;
+      if (isProPurchase(purchase)) {
+        billingHelper.acknowledgePurchase(purchase);
       }
-      billingHelper.acknowledgePurchase(purchase);
-      this.isGPTPro = true;
-      if (subscriptionStatusChangedListener != null) {
-        subscriptionStatusChangedListener.onSubscriptionStatusChanged(true);
+    }
+    reportPro(true);
+    dismiss();
+  }
+
+  @Override
+  public void onPurchasesQueried(List<Purchase> purchases) {
+    // the complete list: an expired subscription locks pro again (the chat kept it forever)
+    boolean pro = hasActivePro(purchases);
+    for (Purchase purchase : purchases) {
+      if (isProPurchase(purchase)) {
+        billingHelper.acknowledgePurchase(purchase);
       }
+    }
+    reportPro(pro);
+    if (pro && isShowing()) {
       dismiss();
     }
   }
@@ -423,9 +546,22 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
   @Override
   public void show() {
     if (!isGPTPro) {
+      // take the billing callbacks back (another screen may have registered since) and refresh
+      // the offers; getInstance() answers with onBillingClientSetupFinished()
+      billingHelper = BillingHelper.getInstance(hostActivity, this);
       super.show();
-      firebaseAnalytics.logEvent("subscription_overlay_shown", null);
-      updatePriceUI();
+      // the chat reuses this dialog: the rewards may have been used up since it was created
+      updateRewardedVisibility();
+      ProductDetails selected = productDetailsById.get(selectedProductId());
+      ProductDetails.SubscriptionOfferDetails offer =
+          selected != null ? SubscriptionOffers.chooseOffer(selected) : null;
+      Bundle params = new Bundle();
+      params.putString("prices_loaded", selected == null ? "no" : "yes");
+      params.putString("trial",
+          offer != null && SubscriptionOffers.freeTrialPeriod(offer) != null ? "yes" : "no");
+      // the old event name, so the history stays comparable
+      logEvent("subscription_overlay_shown", params);
+      updateOfferUI();
     }
   }
 

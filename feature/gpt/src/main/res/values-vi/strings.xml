@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Bạn có chắc chắn muốn xóa các tin nhắn đã chọn không?</string>
   <string name="chatview_no_internet">Không có kết nối internet. Trò chuyện yêu cầu kết nối.</string>
   <string name="mnuAskBibleGPT">Hỏi QuranGPT</string>
-  <string name="chatview_quota_reached">Bạn đã đạt đến giới hạn tin nhắn hàng ngày của mình. Để truy cập không giới hạn, hãy nâng cấp lên tiện ích bổ sung QuranGPT Pro. Nhập \'info\' để biết chi tiết.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Trò chuyện với QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Trợ lý cá nhân của bạn về Kinh Qur\'an. Hãy đặt câu hỏi, khám phá các câu Kinh, hoặc yêu cầu lời cầu nguyện.</string>
@@ -45,4 +44,8 @@
   <string name="chatview_context_too_long_title">Cuộc trò chuyện quá dài</string>
   <string name="chatview_context_too_long_desc">Cuộc trò chuyện này quá dài đối với QuranGPT. Hãy đặt lại cuộc trò chuyện để bắt đầu cuộc trò chuyện mới.</string>
   <string name="chatview_reset_chat">Đặt lại cuộc trò chuyện</string>
+  <string name="discount_badge_percent">Tiết kiệm %d%%</string>
+  <string name="subscribe_now">Đăng ký ngay</string>
+  <string name="pro_benefit_no_ads">Không có quảng cáo</string>
+  <string name="subscription_unavailable">Hiện không thể đăng ký. Vui lòng thử lại sau.</string>
 </resources>

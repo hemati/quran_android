@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">Weet je zeker dat je de geselecteerde berichten wilt verwijderen?</string>
   <string name="chatview_no_internet">Geen internet. Chatten vereist een verbinding.</string>
   <string name="mnuAskBibleGPT">Vraag het QuranGPT</string>
-  <string name="chatview_quota_reached">Je hebt je dagelijkse berichtlimiet bereikt. Voor onbeperkte toegang, upgrade naar de QuranGPT Pro-addon. Typ \'info\' voor details.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Chat met QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Je persoonlijke Koran-assistent. Stel vragen, verken verzen of vraag om gebeden.</string>
@@ -45,4 +44,8 @@
   <string name="chatview_context_too_long_title">Chat te lang</string>
   <string name="chatview_context_too_long_desc">Dit gesprek is te lang voor QuranGPT. Reset de chat om een nieuw gesprek te beginnen.</string>
   <string name="chatview_reset_chat">Chat resetten</string>
+  <string name="discount_badge_percent">Bespaar %d%%</string>
+  <string name="subscribe_now">Nu abonneren</string>
+  <string name="pro_benefit_no_ads">Geen advertenties</string>
+  <string name="subscription_unavailable">Abonnementen zijn momenteel niet beschikbaar. Probeer het later opnieuw.</string>
 </resources>

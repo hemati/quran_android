@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">A jeni i sigurt që dëshironi të fshini mesazhet e zgjedhura?</string>
   <string name="chatview_no_internet">Nuk ka internet. Chat-i kërkon lidhje.</string>
   <string name="mnuAskBibleGPT">Pyet QuranGPT</string>
-  <string name="chatview_quota_reached">Keni arritur limitin tuaj ditor të mesazheve. Për akses të pakufizuar, përmirësoni në shtesën QuranGPT Pro. Shkruani \'info\' për detaje.</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Bisedoni me QuranGPT</string>
   <string name="taptargetview_fap_biblegpt_desc">Asistenti juaj personal për Kuranin. Bëni pyetje, eksploroni ajetet, ose kërkoni lutje.</string>
@@ -46,4 +45,8 @@
   <string name="chatview_context_too_long_title">Biseda është shumë e gjatë</string>
   <string name="chatview_context_too_long_desc">Kjo bisedë është shumë e gjatë për QuranGPT. Rivendosni bisedën për të filluar një bisedë të re.</string>
   <string name="chatview_reset_chat">Rivendos bisedën</string>
+  <string name="discount_badge_percent">Kurseni %d%%</string>
+  <string name="subscribe_now">Abonohu tani</string>
+  <string name="pro_benefit_no_ads">Pa reklama</string>
+  <string name="subscription_unavailable">Abonimet nuk janë të disponueshme për momentin. Provoni përsëri më vonë.</string>
 </resources>

@@ -6,7 +6,6 @@
   <string name="chatview_delete_selected_confirmation_desc">تاللانغان ئۇچۇرلارنى ئۆچۈرۈشنى چوقۇم قىلىشنى خالامسىز؟</string>
   <string name="chatview_no_internet">تور يوق. پاراڭ قىلىش ئۇلانمىنى تەلەپ قىلىدۇ.</string>
   <string name="mnuAskBibleGPT">قۇرئانGPTدىن سوراڭ</string>
-  <string name="chatview_quota_reached">كۈندىلىك ئۇچۇر چەككە يەتكەن. ھەجدىن مۇستەسنا ئېرىشمەك ئۈچۈن، قۇرئانGPT Pro قوشۇلمىسىنى يېڭىلاڭ. تېپىش ئۈچۈن \'مەلۇمات\' نى كىرگۈزۈڭ.</string>
   <string name="chatview_quota_reached_info">مەلۇمات</string>
   <string name="taptargetview_fap_biblegpt_title">قۇرئانGPT بىلەن پاراڭ</string>
   <string name="taptargetview_fap_biblegpt_desc">شەخسى قۇرئان ياردەمچىڭىز. سوئال سوراڭ، ئايەتلەرنى ئىزدەڭ ياكى دۇئانى سوراڭ.</string>
@@ -45,4 +44,8 @@
   <string name="chatview_context_too_long_title">سۆھبەت بەك ئۇزۇن</string>
   <string name="chatview_context_too_long_desc">بۇ سۆھبەت QuranGPT ئۈچۈن بەك ئۇزۇن بولۇپ كەتتى. يېڭى سۆھبەت باشلاش ئۈچۈن سۆھبەتنى قايتا تەڭشەڭ.</string>
   <string name="chatview_reset_chat">سۆھبەتنى قايتا تەڭشەش</string>
+  <string name="discount_badge_percent">%%%d تېجەش</string>
+  <string name="subscribe_now">ھازىر مۇشتەرى بولۇڭ</string>
+  <string name="pro_benefit_no_ads">ئېلانسىز</string>
+  <string name="subscription_unavailable">مۇشتەرىلىك ھازىر ئىشلەتكىلى بولمايدۇ. كېيىن قايتا سىناڭ.</string>
 </resources>
