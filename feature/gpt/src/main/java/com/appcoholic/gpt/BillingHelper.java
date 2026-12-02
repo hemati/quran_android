@@ -23,7 +23,10 @@ import com.android.billingclient.api.QueryPurchasesParams;
 import com.google.firebase.analytics.FirebaseAnalytics;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -49,6 +52,11 @@ public class BillingHelper {
    * dropped and the query repeated, so it can't lock pro again.
    */
   private final AtomicInteger completedPurchases = new AtomicInteger();
+  /**
+   * Purchase tokens with an acknowledgement (or its retries) under way: the paywall and the reader
+   * both acknowledge after a purchase, which ran two calls and two retry chains for one token.
+   */
+  private final Set<String> acknowledging = Collections.synchronizedSet(new HashSet<>());
 
 
   public interface BillingUpdatesListener {
@@ -322,6 +330,10 @@ public class BillingHelper {
   }
 
   public void acknowledgePurchase(Purchase purchase) {
+    if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED || purchase.isAcknowledged()
+        || !acknowledging.add(purchase.getPurchaseToken())) {
+      return;
+    }
     acknowledgePurchase(purchase, 0);
   }
 
@@ -330,9 +342,6 @@ public class BillingHelper {
    * acknowledgement is retried a few times instead of waiting for the next app start.
    */
   private void acknowledgePurchase(Purchase purchase, int attempt) {
-    if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED || purchase.isAcknowledged()) {
-      return;
-    }
     AcknowledgePurchaseParams acknowledgePurchaseParams =
         AcknowledgePurchaseParams.newBuilder()
             .setPurchaseToken(purchase.getPurchaseToken())
@@ -340,6 +349,7 @@ public class BillingHelper {
 
     client().acknowledgePurchase(acknowledgePurchaseParams, billingResult -> {
       if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+        acknowledging.remove(purchase.getPurchaseToken());
         notifyListener(l -> l.onPurchaseAcknowledged(purchase));
       } else {
         Log.e(TAG, "Failed to acknowledge purchase: " + billingResult.getDebugMessage());
@@ -351,6 +361,9 @@ public class BillingHelper {
         if (attempt < ACK_RETRY_DELAYS_MS.length) {
           mainHandler.postDelayed(() -> acknowledgePurchase(purchase, attempt + 1),
               ACK_RETRY_DELAYS_MS[attempt]);
+        } else {
+          // the next purchase query (next start or resume) tries again
+          acknowledging.remove(purchase.getPurchaseToken());
         }
       }
     });
