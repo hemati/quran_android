@@ -42,6 +42,8 @@ open class QuranApplication : Application(), QuranApplicationComponentProvider, 
     // Rattil: green accent for the Compose screens too (upstream defaults to navy/gold)
     QuranAccent.current = RattilAccent
     setupTimber()
+    // Rattil: App Check before any QuranGPT backend call (Play Integrity; debug provider in debug)
+    com.appcoholic.gpt.QuranGptBackend.installAppCheck(BuildConfig.DEBUG)
     applicationComponent = initializeInjector()
     applicationComponent.inject(this)
     quranSyncManager.startForegroundSync()

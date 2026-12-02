@@ -70,7 +70,6 @@ dependencies {
 
 
     implementation("com.github.stfalcon-studio:Chatkit:0.4.1")
-    implementation("com.openai:openai-java:4.111.0")
 
     implementation("io.noties.markwon:core:4.6.2")
 
@@ -87,6 +86,11 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-config")
+    // QuranGPT backend (Cloud Function with the OpenAI key), see QuranGptBackend
+    implementation("com.google.firebase:firebase-functions")
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    debugImplementation("com.google.firebase:firebase-appcheck-debug")
 
     implementation("com.google.android.play:review:2.0.2")
 

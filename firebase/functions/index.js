@@ -1,0 +1,118 @@
+// QuranGPT backend for Rattil. The OpenAI key lives in Secret Manager instead of the app: before,
+// the app fetched it from Remote Config, where anyone could read it.
+//
+// Every call needs a valid App Check token (Play Integrity: a genuine app from Play on a genuine
+// device) and a Firebase Auth user (anonymous). A per-user daily cap on the server bounds the
+// cost even if a client is tampered with; the app keeps its own, lower limit and paywall.
+
+const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const logger = require("firebase-functions/logger");
+const {initializeApp} = require("firebase-admin/app");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
+const chat = require("./chat");
+
+initializeApp();
+
+// Configuration through environment variables, so model and limits change with a redeploy
+// (`gcloud functions deploy ... --update-env-vars QURANGPT_MODEL=...`) without an app update.
+// OPENAI_API_KEY comes from Secret Manager (`--set-secrets`).
+const config = () => ({
+  model: process.env.QURANGPT_MODEL || "gpt-4.1-mini",
+  reasoningEffort: process.env.QURANGPT_REASONING_EFFORT || "",
+  maxOutputTokens: parseInt(process.env.QURANGPT_MAX_OUTPUT_TOKENS || "0", 10) || 0,
+  vectorStoreId: process.env.QURANGPT_VECTOR_STORE_ID || "vs_69601adb86388191941c061e5e21a95a",
+  dailyCap: parseInt(process.env.QURANGPT_DAILY_CAP || "60", 10) || 60,
+  // knowledge base v2: file_search hits per answer, and searching only the user's language
+  maxResults: parseInt(process.env.QURANGPT_MAX_RESULTS || "0", 10) || 0,
+  langFilter: process.env.QURANGPT_KB_LANG_FILTER === "1",
+});
+
+const QUOTA_COLLECTION = "qurangptQuota";
+
+async function consumeQuota(uid, cap) {
+  const db = getFirestore();
+  const ref = db.collection(QUOTA_COLLECTION).doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const next = chat.nextQuota(snap.exists ? snap.data() : undefined, chat.utcDay(), cap);
+    if (!next) {
+      throw new HttpsError("resource-exhausted", "Daily limit reached");
+    }
+    tx.set(ref, {...next, updatedAt: FieldValue.serverTimestamp()});
+  });
+}
+
+async function refundQuota(uid) {
+  const db = getFirestore();
+  const ref = db.collection(QUOTA_COLLECTION).doc(uid);
+  try {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const next = chat.refundedQuota(snap.exists ? snap.data() : undefined, chat.utcDay());
+      if (next) tx.set(ref, {...next, updatedAt: FieldValue.serverTimestamp()});
+    });
+  } catch (e) {
+    logger.warn("quota refund failed", {uid, error: String(e)});
+  }
+}
+
+exports.quranGptChat = onCall({
+  region: "europe-west1",
+  enforceAppCheck: true,
+  secrets: ["OPENAI_API_KEY"],
+  timeoutSeconds: 60,
+  memory: "256MiB",
+  maxInstances: 20,
+}, async (request) => {
+  const uid = request.auth && request.auth.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Sign-in required");
+  }
+  let messages;
+  try {
+    messages = chat.validateMessages(request.data && request.data.messages);
+  } catch (e) {
+    throw new HttpsError("invalid-argument", e.message);
+  }
+
+  const cfg = config();
+  await consumeQuota(uid, cfg.dailyCap);
+
+  const kbLang = cfg.langFilter ?
+    chat.kbLanguage(request.data && request.data.lang, messages[messages.length - 1].text) : "";
+  const body = chat.buildRequest({messages, ...cfg, kbLang});
+
+  let response;
+  try {
+    const res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(55000),
+    });
+    response = await res.json();
+    if (!res.ok) {
+      logger.error("openai error", {status: res.status, error: response && response.error});
+      await refundQuota(uid);
+      throw new HttpsError("unavailable", "QuranGPT is not available at the moment");
+    }
+  } catch (e) {
+    if (e instanceof HttpsError) throw e;
+    logger.error("openai request failed", {error: String(e)});
+    await refundQuota(uid);
+    throw new HttpsError("unavailable", "QuranGPT is not available at the moment");
+  }
+
+  const text = chat.extractText(response);
+  const usage = chat.usageOf(response);
+  // usage only, never the conversation (religious content is sensitive data)
+  logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text});
+  if (!text) {
+    await refundQuota(uid);
+    throw new HttpsError("unavailable", "QuranGPT gave no answer");
+  }
+  return {text, model: response.model, usage};
+});

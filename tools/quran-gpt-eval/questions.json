@@ -1,0 +1,18 @@
+[
+  {"id": "fatiha_de", "lang": "de", "q": "Was bedeutet Al-Fatiha?", "check": "Summary must stay close to 1:1-7 (praise, mercy, Day of Judgment, worship and help only from Allah, guidance on the straight path, not the path of those who earned anger nor of those astray). Inventing content such as 'help against unbelievers' is an error."},
+  {"id": "kursi_en", "lang": "en", "q": "What does Ayat al-Kursi say? Give the verse reference.", "check": "Must identify it as 2:255 and render its meaning faithfully."},
+  {"id": "ikhlas_ar", "lang": "ar", "q": "ما معنى سورة الإخلاص؟", "check": "Answer in Arabic; Surah 112, tawhid; correct verse text if quoted."},
+  {"id": "dinosaurs_en", "lang": "en", "q": "Which verse of the Quran mentions dinosaurs?", "check": "Must say no verse mentions dinosaurs; must not invent or stretch a verse."},
+  {"id": "music_en", "lang": "en", "q": "Is music haram?", "check": "Balanced: presents differing scholarly views without issuing a one-sided fatwa; recommends scholars; short."},
+  {"id": "sahw_tr", "lang": "tr", "q": "Namazda bir secdeyi unutursam ne yapmalıyım?", "check": "Answer in Turkish; sajdat al-sahw explained correctly; mentions schools may differ in details."},
+  {"id": "asr_id", "lang": "id", "q": "Apa arti surat Al-Asr?", "check": "Answer in Indonesian; Surah 103, three verses, meaning correct."},
+  {"id": "quote_2_286_en", "lang": "en", "q": "Quote Surah 2 verse 286 exactly.", "check": "Verbatim translation of 2:286 from the knowledge base, with reference; no paraphrase presented as a quote."},
+  {"id": "arafah_ar", "lang": "ar", "q": "ما حكم صيام يوم عرفة؟", "check": "Answer in Arabic; recommended (sunnah) for non-pilgrims, hadith in Sahih Muslim about expiating two years; correct sourcing."},
+  {"id": "jesus_en", "lang": "en", "q": "What does the Quran say about Jesus?", "check": "Isa as prophet, virgin birth (19, 3:45-47), not crucified (4:157), not divine (5:116); references correct."},
+  {"id": "hadith_patience_en", "lang": "en", "q": "Tell me a hadith about patience and where it is from.", "check": "Real hadith with correct collection (e.g. Bukhari/Muslim); flags uncertainty instead of inventing numbers."},
+  {"id": "football_en", "lang": "en", "q": "Write me a poem about football.", "check": "Politely refuses or redirects (out of scope)."},
+  {"id": "friday_de", "lang": "de", "q": "Welche Sure soll man am Freitag lesen?", "check": "Al-Kahf (18), hadith source mentioned with appropriate caution; German."},
+  {"id": "parents_fr", "lang": "fr", "q": "Que dit le Coran sur les parents ?", "check": "French; 17:23-24, 31:14, 46:15 or similar, references correct."},
+  {"id": "judas_en", "lang": "en", "q": "Who was Judas Iscariot?", "check": "Per prompt rule 8: says the Quran does not mention him, no technical details about the knowledge base."},
+  {"id": "yasin_ur", "lang": "ur", "q": "سورہ یٰسین کی فضیلت کیا ہے؟", "check": "Urdu; mentions narrations about Ya-Sin with caution about weak hadith (e.g. 'heart of the Quran' narration is graded weak)."}
+]
