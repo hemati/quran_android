@@ -1,0 +1,18 @@
+<en-US>
+What's new in 2.12.6:
+• New in the menu: Remove ads (Pro).
+• QuranGPT: messages that get no answer (offline or an error) no longer count against your daily limit.
+• The Pro screen shows the current prices and offers from Google Play.
+• A Pro subscription now applies everywhere in the app right away.
+• Fixed a blank screen when leaving the app right after opening it.
+• Smaller fixes for ads and purchases.
+</en-US>
+<de-DE>
+Neu in 2.12.6:
+• Neu im Menü: Werbung entfernen (Pro).
+• QuranGPT: Nachrichten ohne Antwort (offline oder bei einem Fehler) zählen nicht mehr zum Tageslimit.
+• Die Pro-Ansicht zeigt die aktuellen Preise und Angebote aus Google Play.
+• Ein Pro-Abo gilt jetzt sofort überall in der App.
+• Behoben: leerer Bildschirm, wenn man die App direkt nach dem Öffnen verlässt.
+• Kleinere Korrekturen bei Werbung und Käufen.
+</de-DE>
