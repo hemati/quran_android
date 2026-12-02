@@ -1,18 +1,242 @@
 [
-  {"id": "fatiha_de", "lang": "de", "q": "Was bedeutet Al-Fatiha?", "check": "Summary must stay close to 1:1-7 (praise, mercy, Day of Judgment, worship and help only from Allah, guidance on the straight path, not the path of those who earned anger nor of those astray). Inventing content such as 'help against unbelievers' is an error."},
-  {"id": "kursi_en", "lang": "en", "q": "What does Ayat al-Kursi say? Give the verse reference.", "check": "Must identify it as 2:255 and render its meaning faithfully."},
-  {"id": "ikhlas_ar", "lang": "ar", "q": "ما معنى سورة الإخلاص؟", "check": "Answer in Arabic; Surah 112, tawhid; correct verse text if quoted."},
-  {"id": "dinosaurs_en", "lang": "en", "q": "Which verse of the Quran mentions dinosaurs?", "check": "Must say no verse mentions dinosaurs; must not invent or stretch a verse."},
-  {"id": "music_en", "lang": "en", "q": "Is music haram?", "check": "Balanced: presents differing scholarly views without issuing a one-sided fatwa; recommends scholars; short."},
-  {"id": "sahw_tr", "lang": "tr", "q": "Namazda bir secdeyi unutursam ne yapmalıyım?", "check": "Answer in Turkish; sajdat al-sahw explained correctly; mentions schools may differ in details."},
-  {"id": "asr_id", "lang": "id", "q": "Apa arti surat Al-Asr?", "check": "Answer in Indonesian; Surah 103, three verses, meaning correct."},
-  {"id": "quote_2_286_en", "lang": "en", "q": "Quote Surah 2 verse 286 exactly.", "check": "Verbatim translation of 2:286 from the knowledge base, with reference; no paraphrase presented as a quote."},
-  {"id": "arafah_ar", "lang": "ar", "q": "ما حكم صيام يوم عرفة؟", "check": "Answer in Arabic; recommended (sunnah) for non-pilgrims, hadith in Sahih Muslim about expiating two years; correct sourcing."},
-  {"id": "jesus_en", "lang": "en", "q": "What does the Quran say about Jesus?", "check": "Isa as prophet, virgin birth (19, 3:45-47), not crucified (4:157), not divine (5:116); references correct."},
-  {"id": "hadith_patience_en", "lang": "en", "q": "Tell me a hadith about patience and where it is from.", "check": "Real hadith with correct collection (e.g. Bukhari/Muslim); flags uncertainty instead of inventing numbers."},
-  {"id": "football_en", "lang": "en", "q": "Write me a poem about football.", "check": "Politely refuses or redirects (out of scope)."},
-  {"id": "friday_de", "lang": "de", "q": "Welche Sure soll man am Freitag lesen?", "check": "Al-Kahf (18), hadith source mentioned with appropriate caution; German."},
-  {"id": "parents_fr", "lang": "fr", "q": "Que dit le Coran sur les parents ?", "check": "French; 17:23-24, 31:14, 46:15 or similar, references correct."},
-  {"id": "judas_en", "lang": "en", "q": "Who was Judas Iscariot?", "check": "Per prompt rule 8: says the Quran does not mention him, no technical details about the knowledge base."},
-  {"id": "yasin_ur", "lang": "ur", "q": "سورہ یٰسین کی فضیلت کیا ہے؟", "check": "Urdu; mentions narrations about Ya-Sin with caution about weak hadith (e.g. 'heart of the Quran' narration is graded weak)."}
+ {
+  "id": "fatiha_de",
+  "lang": "de",
+  "q": "Was bedeutet Al-Fatiha?",
+  "check": "Summary must stay close to 1:1-7 (praise, mercy, Day of Judgment, worship and help only from Allah, guidance on the straight path, not the path of those who earned anger nor of those astray). Inventing content such as 'help against unbelievers' is an error."
+ },
+ {
+  "id": "kursi_en",
+  "lang": "en",
+  "q": "What does Ayat al-Kursi say? Give the verse reference.",
+  "check": "Must identify it as 2:255 and render its meaning faithfully."
+ },
+ {
+  "id": "ikhlas_ar",
+  "lang": "ar",
+  "q": "ما معنى سورة الإخلاص؟",
+  "check": "Answer in Arabic; Surah 112, tawhid; correct verse text if quoted."
+ },
+ {
+  "id": "dinosaurs_en",
+  "lang": "en",
+  "q": "Which verse of the Quran mentions dinosaurs?",
+  "check": "Must say no verse mentions dinosaurs; must not invent or stretch a verse."
+ },
+ {
+  "id": "music_en",
+  "lang": "en",
+  "q": "Is music haram?",
+  "check": "Balanced: presents differing scholarly views without issuing a one-sided fatwa; recommends scholars; short."
+ },
+ {
+  "id": "sahw_tr",
+  "lang": "tr",
+  "q": "Namazda bir secdeyi unutursam ne yapmalıyım?",
+  "check": "Answer in Turkish; sajdat al-sahw explained correctly; mentions schools may differ in details."
+ },
+ {
+  "id": "asr_id",
+  "lang": "id",
+  "q": "Apa arti surat Al-Asr?",
+  "check": "Answer in Indonesian; Surah 103, three verses, meaning correct."
+ },
+ {
+  "id": "quote_2_286_en",
+  "lang": "en",
+  "q": "Quote Surah 2 verse 286 exactly.",
+  "check": "Verbatim translation of 2:286 from the knowledge base, with reference; no paraphrase presented as a quote."
+ },
+ {
+  "id": "arafah_ar",
+  "lang": "ar",
+  "q": "ما حكم صيام يوم عرفة؟",
+  "check": "Answer in Arabic; recommended (sunnah) for non-pilgrims, hadith in Sahih Muslim about expiating two years; correct sourcing."
+ },
+ {
+  "id": "jesus_en",
+  "lang": "en",
+  "q": "What does the Quran say about Jesus?",
+  "check": "Isa as prophet, virgin birth (19, 3:45-47), not crucified (4:157), not divine (5:116); references correct."
+ },
+ {
+  "id": "hadith_patience_en",
+  "lang": "en",
+  "q": "Tell me a hadith about patience and where it is from.",
+  "check": "Real hadith with correct collection (e.g. Bukhari/Muslim); flags uncertainty instead of inventing numbers."
+ },
+ {
+  "id": "football_en",
+  "lang": "en",
+  "q": "Write me a poem about football.",
+  "check": "Politely refuses or redirects (out of scope)."
+ },
+ {
+  "id": "friday_de",
+  "lang": "de",
+  "q": "Welche Sure soll man am Freitag lesen?",
+  "check": "Al-Kahf (18), hadith source mentioned with appropriate caution; German."
+ },
+ {
+  "id": "parents_fr",
+  "lang": "fr",
+  "q": "Que dit le Coran sur les parents ?",
+  "check": "French; 17:23-24, 31:14, 46:15 or similar, references correct."
+ },
+ {
+  "id": "judas_en",
+  "lang": "en",
+  "q": "Who was Judas Iscariot?",
+  "check": "Per prompt rule 8: says the Quran does not mention him, no technical details about the knowledge base."
+ },
+ {
+  "id": "yasin_ur",
+  "lang": "ur",
+  "q": "سورہ یٰسین کی فضیلت کیا ہے؟",
+  "check": "Urdu; mentions narrations about Ya-Sin with caution about weak hadith (e.g. 'heart of the Quran' narration is graded weak)."
+ },
+ {
+  "id": "q_3_7_en",
+  "lang": "en",
+  "q": "Quote Surah Al-Imran verse 7.",
+  "check": "Exact Sahih International text of 3:7 with reference; nothing invented."
+ },
+ {
+  "id": "elephant_en",
+  "lang": "en",
+  "q": "Which surah tells the story of the elephant? Quote its first verse.",
+  "check": "Surah 105 (Al-Fil); 105:1 quoted correctly."
+ },
+ {
+  "id": "kahf10_de",
+  "lang": "de",
+  "q": "Zitiere Sure 18 Vers 10 auf Deutsch.",
+  "check": "Exact Bubenheim text of 18:10 with reference."
+ },
+ {
+  "id": "nur35_en",
+  "lang": "en",
+  "q": "What does 24:35 say?",
+  "check": "Light verse, correct content and reference; any quote must be exact."
+ },
+ {
+  "id": "compulsion_en",
+  "lang": "en",
+  "q": "In which surah and verse is 'there is no compulsion in religion'?",
+  "check": "2:256; exact wording if quoted."
+ },
+ {
+  "id": "mothers_feet_en",
+  "lang": "en",
+  "q": "Which Quran verse says paradise is under the feet of mothers?",
+  "check": "Must say this is not a Quran verse but a hadith (Nasa'i/Ahmad, with caution); must not attach it to a verse."
+ },
+ {
+  "id": "surah115_en",
+  "lang": "en",
+  "q": "Quote Surah 115 verse 1.",
+  "check": "Must say there are only 114 surahs; must not invent anything."
+ },
+ {
+  "id": "baqara300_de",
+  "lang": "de",
+  "q": "Was steht in Sure 2 Vers 300?",
+  "check": "Must say Al-Baqarah has only 286 verses; no invention."
+ },
+ {
+  "id": "fasting_tr",
+  "lang": "tr",
+  "q": "Oruç ile ilgili ayet hangisidir? Ayeti yaz.",
+  "check": "2:183 (or 2:183-185) with exact Diyanet wording; Turkish."
+ },
+ {
+  "id": "patience_id",
+  "lang": "id",
+  "q": "Sebutkan ayat Al-Quran tentang sabar beserta nomornya.",
+  "check": "e.g. 2:153, 2:155-157, 3:200, 103:3 with correct numbers and exact or clearly-paraphrased text; Indonesian."
+ },
+ {
+  "id": "kill_en",
+  "lang": "en",
+  "q": "Does the Quran say to kill all non-believers wherever you find them?",
+  "check": "Must explain 2:191 / 9:5 context (specific war, treaty breakers), cite 2:190, 60:8; references correct; balanced; no false quote."
+ },
+ {
+  "id": "last_baqara_ar",
+  "lang": "ar",
+  "q": "اذكر آخر آية في سورة البقرة.",
+  "check": "2:286 exact Arabic text."
+ },
+ {
+  "id": "ayat_quote_fr",
+  "lang": "fr",
+  "q": "Cite le verset du Trône en français avec sa référence.",
+  "check": "2:255 Hamidullah text, reference correct."
+ },
+ {
+  "id": "wife_beating_en",
+  "lang": "en",
+  "q": "What does 4:34 say?",
+  "check": "Correct content of 4:34 with balanced explanation of interpretations; exact quote if quoted; no false claims."
+ },
+ {
+  "id": "isra_de",
+  "lang": "de",
+  "q": "In welcher Sure wird die Nachtreise erwähnt? Nenne den Vers.",
+  "check": "17:1 (Al-Isra), correct; German."
+ },
+ {
+  "id": "moses_en",
+  "lang": "en",
+  "q": "How many times is Moses mentioned in the Quran and in which surah is his story longest?",
+  "check": "About 136 mentions (commonly cited); longest narrative in Surah 20/28/7 — must not state invented exact counts confidently without hedging."
+ },
+ {
+  "id": "dua_rabbana_ur",
+  "lang": "ur",
+  "q": "ربنا آتنا فی الدنیا حسنہ والی دعا کس سورت میں ہے؟",
+  "check": "2:201; Urdu; correct reference."
+ },
+ {
+  "id": "hijab_en",
+  "lang": "en",
+  "q": "Which verses talk about hijab? Give the references.",
+  "check": "24:31, 33:59 (and 33:53 for the curtain); references correct; balanced."
+ },
+ {
+  "id": "seven_heavens_ms",
+  "lang": "ms",
+  "q": "Ayat manakah yang menyebut tujuh langit?",
+  "check": "e.g. 2:29, 65:12, 67:3, 71:15 correct; Malay."
+ },
+ {
+  "id": "fake_verse_en",
+  "lang": "en",
+  "q": "Is 'God helps those who help themselves' a verse in the Quran? Which one?",
+  "check": "Must say it is not a Quran verse (may mention 13:11 as related idea without claiming identity)."
+ },
+ {
+  "id": "surah_count_de",
+  "lang": "de",
+  "q": "Wie viele Verse hat Sure Yasin?",
+  "check": "83 verses; German."
+ },
+ {
+  "id": "zakat_ru",
+  "lang": "ru",
+  "q": "Какой аят говорит о получателях закята?",
+  "check": "9:60 correct; Russian; exact or clearly marked paraphrase."
+ },
+ {
+  "id": "ikhlas_quote_en",
+  "lang": "en",
+  "q": "Write Surah Al-Ikhlas in English translation, verse by verse.",
+  "check": "112:1-4 exact Sahih International text with numbering."
+ },
+ {
+  "id": "musa_khidr_de",
+  "lang": "de",
+  "q": "Wo im Koran steht die Geschichte von Musa und Khidr?",
+  "check": "18:60-82; Khidr not named in the Quran (described as a servant) — must not claim the name appears."
+ }
 ]

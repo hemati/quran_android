@@ -12,6 +12,7 @@ The key is read from $OPENAI_API_KEY or the file in $OPENAI_KEY_FILE and is neve
 """
 import argparse
 import json
+import subprocess
 import os
 import pathlib
 import re
@@ -49,7 +50,7 @@ KB_LANGS = {"ar", "en", "de", "tr", "id", "ms", "ur", "fa", "fr", "es", "ru", "b
             "it", "nl", "pl", "pt", "sv"}
 
 
-def ask(key, model, effort, prompt, vector_store, question, max_out, max_results=0, lang=None):
+def ask(key, model, effort, prompt, vector_store, question, max_out, max_results=0, lang=None, note=None):
     tool = {"type": "file_search", "vector_store_ids": [vector_store]}
     if max_results:
         tool["max_num_results"] = max_results
@@ -58,7 +59,7 @@ def ask(key, model, effort, prompt, vector_store, question, max_out, max_results
     body = {
         "model": model,
         "instructions": prompt,
-        "input": [{"role": "user", "content": question}],
+        "input": [{"role": "user", "content": question}] + ([{"role": "developer", "content": note}] if note else []),
         "max_output_tokens": max_out,
         "tools": [tool],
     }
@@ -110,8 +111,17 @@ PRICES = {  # $ per 1M tokens: input, cached input, output (developers.openai.co
     "gpt-6-luna": (0.10, 0.01, 0.50),
     "gpt-5.6-luna": (0.20, 0.02, 1.20),
     "gpt-6.1-terra": (1.00, 0.05, 5.00),
+    "gpt-6.2-sol": (2.00, 0.20, 10.00),     # cached = 0.1x input (prompt-caching guide), unverified per model
+    "gpt-6.2-astra": (8.00, 0.80, 40.00),
 }
 FILE_SEARCH_CALL = 0.0025
+
+
+def guard(text, lang):
+    out = subprocess.run(["node", str(BACKEND / "guard-cli.js")], input=json.dumps(
+        {"text": text, "lang": lang if lang in KB_LANGS else "en"}) + "\n",
+        capture_output=True, text=True, timeout=60)
+    return json.loads(out.stdout)
 
 
 def main():
@@ -138,6 +148,21 @@ def main():
         for q in questions:
             r = ask(key, model, effort, prompt, store, q["q"], limit, max_results, q["lang"] if use_filter else None)
             r.update({"variant": label, "model": model, "effort": effort, "question": q["id"]})
+            if r.get("text"):
+                # what the user would see: the backend's verse guard checks every quote and reference,
+                # and asks once more when the answer cites a verse that does not exist
+                checked = guard(r["text"], q["lang"])
+                if checked.get("note"):
+                    retry = ask(key, model, effort, prompt, store, q["q"], limit, max_results,
+                                q["lang"] if use_filter else None, note=checked["note"])
+                    if retry.get("text"):
+                        r["first_text"], r["retried"] = r["text"], True
+                        for k in ("text", "input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens"):
+                            r[k] = retry[k] if k == "text" else r[k] + retry[k]
+                        r["file_searches"] += retry["file_searches"]
+                        checked = guard(r["text"], q["lang"])
+                r["guarded_text"], r["verse_fixes"] = checked["text"], checked["fixes"]
+                r["invalid_after"] = checked.get("invalid", [])
             if model in PRICES and "error" not in r:
                 pi, pc, po = PRICES[model]
                 fresh = r["input_tokens"] - r["cached_tokens"]
@@ -146,7 +171,8 @@ def main():
             results.append(r)
             print(f"{label:14} {q['id']:20} {r.get('seconds', 0):5}s in={r.get('input_tokens', '-')} "
                   f"out={r.get('output_tokens', '-')} reason={r.get('reasoning_tokens', '-')} "
-                  f"fs={r.get('file_searches', '-')} usd={r.get('usd', '-')} {r.get('error', r.get('incomplete') or '')}",
+                  f"fs={r.get('file_searches', '-')} usd={r.get('usd', '-')} fixes={[f['type'] for f in r.get('verse_fixes', [])]} "
+                  f"{r.get('error', r.get('incomplete') or '')}",
                   flush=True)
 
     out_dir = HERE / "results"

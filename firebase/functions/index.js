@@ -10,6 +10,7 @@ const logger = require("firebase-functions/logger");
 const {initializeApp} = require("firebase-admin/app");
 const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const chat = require("./chat");
+const verses = require("./verses");
 
 initializeApp();
 
@@ -56,6 +57,31 @@ async function refundQuota(uid) {
   }
 }
 
+async function askOpenAI(uid, body) {
+  try {
+    const res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000),
+    });
+    const response = await res.json();
+    if (!res.ok) {
+      logger.error("openai error", {status: res.status, error: response && response.error});
+      throw new HttpsError("unavailable", "QuranGPT is not available at the moment");
+    }
+    return response;
+  } catch (e) {
+    await refundQuota(uid);
+    if (e instanceof HttpsError) throw e;
+    logger.error("openai request failed", {error: String(e)});
+    throw new HttpsError("unavailable", "QuranGPT is not available at the moment");
+  }
+}
+
 exports.quranGptChat = onCall({
   region: "europe-west1",
   enforceAppCheck: true,
@@ -78,38 +104,25 @@ exports.quranGptChat = onCall({
   const cfg = config();
   await consumeQuota(uid, cfg.dailyCap);
 
-  const kbLang = cfg.langFilter ?
-    chat.kbLanguage(request.data && request.data.lang, messages[messages.length - 1].text) : "";
-  const body = chat.buildRequest({messages, ...cfg, kbLang});
+  const lang = chat.kbLanguage(request.data && request.data.lang, messages[messages.length - 1].text);
+  const body = chat.buildRequest({messages, ...cfg, kbLang: cfg.langFilter ? lang : ""});
 
   let response;
-  try {
-    const res = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(55000),
-    });
-    response = await res.json();
-    if (!res.ok) {
-      logger.error("openai error", {status: res.status, error: response && response.error});
-      await refundQuota(uid);
-      throw new HttpsError("unavailable", "QuranGPT is not available at the moment");
-    }
-  } catch (e) {
-    if (e instanceof HttpsError) throw e;
-    logger.error("openai request failed", {error: String(e)});
-    await refundQuota(uid);
-    throw new HttpsError("unavailable", "QuranGPT is not available at the moment");
+  let checked;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    response = await askOpenAI(uid, body);
+    // every verse reference and quote is checked against the real text before it reaches the user
+    checked = verses.guard(chat.extractText(response), lang);
+    if (checked.invalid.length === 0) break;
+    // a verse that does not exist was cited: ask once more, telling the model which ones
+    body.input = [...body.input, {role: "developer", content: verses.invalidReferenceNote(checked.invalid)}];
   }
 
-  const text = chat.extractText(response);
+  const text = checked.text;
   const usage = chat.usageOf(response);
-  // usage only, never the conversation (religious content is sensitive data)
-  logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text});
+  // usage and fix types only, never the conversation (religious content is sensitive data)
+  logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text,
+    verseFixes: checked.fixes.map((f) => f.type), invalidReferences: checked.invalid.length});
   if (!text) {
     await refundQuota(uid);
     throw new HttpsError("unavailable", "QuranGPT gave no answer");
