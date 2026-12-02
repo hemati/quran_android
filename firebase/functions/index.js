@@ -17,15 +17,17 @@ initializeApp();
 // Configuration through environment variables, so model and limits change with a redeploy
 // (`gcloud functions deploy ... --update-env-vars QURANGPT_MODEL=...`) without an app update.
 // OPENAI_API_KEY comes from Secret Manager (`--set-secrets`).
+// The defaults are the setup that won the blind comparison of 2026-12-02 (tools/quran-gpt-eval):
+// gpt-6.1-terra without reasoning, knowledge base v2 with 8 hits from the user's language.
 const config = () => ({
-  model: process.env.QURANGPT_MODEL || "gpt-4.1-mini",
-  reasoningEffort: process.env.QURANGPT_REASONING_EFFORT || "",
+  model: process.env.QURANGPT_MODEL || "gpt-6.1-terra",
+  reasoningEffort: process.env.QURANGPT_REASONING_EFFORT ?? "none",
   maxOutputTokens: parseInt(process.env.QURANGPT_MAX_OUTPUT_TOKENS || "0", 10) || 0,
-  vectorStoreId: process.env.QURANGPT_VECTOR_STORE_ID || "vs_69601adb86388191941c061e5e21a95a",
+  vectorStoreId: process.env.QURANGPT_VECTOR_STORE_ID || "vs_6b1084e6be188191a01a423d752b1b1a",
   dailyCap: parseInt(process.env.QURANGPT_DAILY_CAP || "60", 10) || 60,
   // knowledge base v2: file_search hits per answer, and searching only the user's language
-  maxResults: parseInt(process.env.QURANGPT_MAX_RESULTS || "0", 10) || 0,
-  langFilter: process.env.QURANGPT_KB_LANG_FILTER === "1",
+  maxResults: parseInt(process.env.QURANGPT_MAX_RESULTS || "8", 10) || 0,
+  langFilter: process.env.QURANGPT_KB_LANG_FILTER !== "0",
 });
 
 const QUOTA_COLLECTION = "qurangptQuota";
