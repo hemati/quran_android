@@ -126,7 +126,39 @@ function refundedQuota(stored, day) {
   return {day, count: stored.count - 1};
 }
 
+/** The app's installation ID (UniqueIDGenerator: a random UUID), or null for anything else. */
+function installIdOf(value) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ?
+    value.toLowerCase() : null;
+}
+
+/**
+ * What the backend keeps of one exchange (Firestore `qurangptChats`), to check answer quality
+ * later: who asked (Firebase uid, and the installation ID the app files its own chat copy under,
+ * `users/{installId}/messages`), the question, the answer the user saw and, when the verse guard
+ * changed it, the model's own answer with the fixes.
+ */
+function chatRecord({uid, installId, lang, appVersion, messages, rawText, text, fixes, invalid, retried,
+  model, usage}) {
+  return {
+    uid,
+    installId: installIdOf(installId),
+    appVersion: typeof appVersion === "string" && appVersion.length <= 32 ? appVersion : null,
+    lang,
+    question: messages[messages.length - 1].text,
+    historyLength: messages.length - 1,
+    answer: text,
+    rawAnswer: rawText !== text ? rawText : null,
+    verseFixes: fixes,
+    invalidReferences: invalid.map((i) => i.ref),
+    retried: Boolean(retried),
+    model: model || null,
+    usage: usage || {},
+  };
+}
+
 module.exports = {
+  chatRecord,
   kbLanguage,
   validateMessages,
   buildRequest,

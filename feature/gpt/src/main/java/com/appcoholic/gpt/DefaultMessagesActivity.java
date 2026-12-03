@@ -308,7 +308,7 @@ public class DefaultMessagesActivity extends AppCompatActivity
         quotaManager.consume();
       }
 
-      QuranGptBackend.ask(chatMessagesContext)
+      QuranGptBackend.ask(chatMessagesContext, UniqueIDGenerator.getUniqueID(this), appVersion())
           .whenComplete((text, error) -> runOnUiThread(() -> {
             messagesAdapter.delete(isTypingMessage);
             if (error == null && text != null && !text.trim().isEmpty()) {
@@ -329,6 +329,14 @@ public class DefaultMessagesActivity extends AppCompatActivity
           }));
       logFirebaseEvent("message_sent", message);
       return true;
+    }
+  }
+
+  private String appVersion() {
+    try {
+      return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+    } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+      return null;
     }
   }
 

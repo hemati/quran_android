@@ -4,7 +4,15 @@
       "source": "functions",
       "codebase": "qurangpt",
       "runtime": "nodejs22",
-      "ignore": ["node_modules", ".git", "test", "*.log"]
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "*.log"
+      ]
     }
-  ]
+  ],
+  "firestore": {
+    "rules": "firestore.rules"
+  }
 }

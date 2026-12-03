@@ -37,6 +37,8 @@ const config = () => ({
 });
 
 const QUOTA_COLLECTION = "qurangptQuota";
+// every exchange, with the user it belongs to, so answer quality can be checked (chat.chatRecord)
+const CHATS_COLLECTION = "qurangptChats";
 
 async function consumeQuota(uid, cap) {
   const db = getFirestore();
@@ -117,7 +119,9 @@ exports.quranGptChat = onCall({
 
   let response;
   let checked;
+  let retried = false;
   for (let attempt = 0; attempt < 2; attempt++) {
+    retried = attempt > 0;
     response = await askOpenAI(uid, body);
     // every verse reference and quote is checked against the real text before it reaches the user
     checked = verses.guard(chat.extractText(response), lang);
@@ -128,12 +132,23 @@ exports.quranGptChat = onCall({
 
   const text = checked.text;
   const usage = chat.usageOf(response);
-  // usage and fix types only, never the conversation (religious content is sensitive data)
+  // the log gets usage and fix types only; the conversation goes to Firestore (qurangptChats)
   logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text,
     verseFixes: checked.fixes.map((f) => f.type), invalidReferences: checked.invalid.length});
   if (!text) {
     await refundQuota(uid);
     throw new HttpsError("unavailable", "QuranGPT gave no answer");
+  }
+  try {
+    await getFirestore().collection(CHATS_COLLECTION).add({
+      ...chat.chatRecord({uid, installId: request.data.installId, appVersion: request.data.appVersion, lang,
+        messages, rawText: chat.extractText(response), text, fixes: checked.fixes, invalid: checked.invalid,
+        retried, model: response.model, usage}),
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (e) {
+    // the user still gets the answer; only the copy for checking answer quality is missing
+    logger.warn("chat not stored", {error: String(e)});
   }
   return {text, model: response.model, usage};
 });

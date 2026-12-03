@@ -55,8 +55,12 @@ public final class QuranGptBackend {
     FirebaseAppCheck.getInstance().installAppCheckProviderFactory(factory);
   }
 
-  /** Asks QuranGPT; completes with the answer text, or exceptionally. */
-  static CompletableFuture<String> ask(List<ChatMessage> history) {
+  /**
+   * Asks QuranGPT; completes with the answer text, or exceptionally. The backend keeps each
+   * exchange under the installation ID (the same one the app files its chat copy under) and the
+   * app version, so answers can be checked later.
+   */
+  static CompletableFuture<String> ask(List<ChatMessage> history, String installId, String appVersion) {
     CompletableFuture<String> result = new CompletableFuture<>();
     signedIn().addOnCompleteListener(auth -> {
       if (!auth.isSuccessful()) {
@@ -68,6 +72,8 @@ public final class QuranGptBackend {
       data.put("messages", toMessages(history));
       // the backend searches the Quran translation in this language (Arabic for Arabic questions)
       data.put("lang", Locale.getDefault().getLanguage());
+      data.put("installId", installId);
+      data.put("appVersion", appVersion);
       FirebaseFunctions.getInstance(REGION)
           .getHttpsCallable(FUNCTION)
           .withTimeout(70, TimeUnit.SECONDS)

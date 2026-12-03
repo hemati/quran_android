@@ -110,3 +110,24 @@ test("searches the knowledge base in the user's language", () => {
   assert.deepEqual(req.tools, [{type: "file_search", vector_store_ids: ["vs_2"], max_num_results: 8,
     filters: {type: "eq", key: "lang", value: "de"}}]);
 });
+
+test("keeps each exchange with the user it belongs to, for checking answers later", () => {
+  const messages = [{role: "user", text: "Was ist 2:255?"}, {role: "assistant", text: "Ayat al-Kursi."},
+    {role: "user", text: "Zitiere 112:4"}];
+  const record = chat.chatRecord({uid: "u1", installId: "0b6c3f9e-4a1d-4c55-9a1e-2f0c8d9b7a11", lang: "de",
+    appVersion: "2.13.0", messages, rawText: "„Und niemand ist Ihm gleich“ (112:3)", text: "„Und niemand ist Ihm gleich“ (112:4)",
+    fixes: [{type: "wrong_reference", ref: "112:3", actual: "112:4"}], invalid: [], retried: false,
+    model: "gpt-6.1-terra", usage: {inputTokens: 10}});
+  assert.equal(record.uid, "u1");
+  assert.equal(record.installId, "0b6c3f9e-4a1d-4c55-9a1e-2f0c8d9b7a11");
+  assert.equal(record.question, "Zitiere 112:4");
+  assert.equal(record.historyLength, 2);
+  assert.equal(record.answer, "„Und niemand ist Ihm gleich“ (112:4)");
+  assert.equal(record.rawAnswer, "„Und niemand ist Ihm gleich“ (112:3)"); // only because the guard changed it
+  assert.deepEqual(record.verseFixes, [{type: "wrong_reference", ref: "112:3", actual: "112:4"}]);
+  const unchanged = chat.chatRecord({uid: "u1", installId: "not an id; drop table", lang: "de", messages,
+    rawText: "ok", text: "ok", fixes: [], invalid: [], retried: false, model: "m", usage: {}});
+  assert.equal(unchanged.rawAnswer, null);
+  assert.equal(unchanged.installId, null);
+  assert.equal(unchanged.appVersion, null);
+});
