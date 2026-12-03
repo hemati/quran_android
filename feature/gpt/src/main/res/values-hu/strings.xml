@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Biztosan törölni szeretnéd az összes üzenetet?</string>
   <string name="chatview_delete_selected_confirmation_desc">Biztosan törölni szeretnéd a kiválasztott üzeneteket?</string>
   <string name="chatview_no_internet">Nincs internet. A csevegéshez kapcsolat szükséges.</string>
+  <string name="chatview_error">A QuranGPT most nem tudott válaszolni. Próbáld újra egy kicsit később.</string>
+  <string name="chatview_not_from_play">A QuranGPT csak a Google Playről telepített Rattilban működik. Koppints ide a Play Áruházban való megnyitáshoz.</string>
   <string name="mnuAskBibleGPT">Kérdezd meg a QuranGPT-t</string>
   <string name="chatview_quota_reached_info">infó</string>
   <string name="taptargetview_fap_biblegpt_title">Beszélgess a QuranGPT-vel</string>

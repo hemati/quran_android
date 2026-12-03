@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Barcha xabarlarni o\'chirmoqchi ekanligingizga ishonchingiz komilmi?</string>
   <string name="chatview_delete_selected_confirmation_desc">Tanlangan xabarlarni o\'chirmoqchi ekanligingizga ishonchingiz komilmi?</string>
   <string name="chatview_no_internet">Internet yo\'q. Chat uchun ulanish talab qilinadi.</string>
+  <string name="chatview_error">QuranGPT hozir javob bera olmadi. Birozdan so\'ng qayta urinib ko\'ring.</string>
+  <string name="chatview_not_from_play">QuranGPT faqat Google Play\'dagi Rattil ilovasida ishlaydi. Play Store\'da ochish uchun shu yerga bosing.</string>
   <string name="mnuAskBibleGPT">QuranGPT\'dan so\'rang</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">QuranGPT bilan suhbatlashing</string>

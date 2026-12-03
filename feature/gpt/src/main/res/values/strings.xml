@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Are you sure you want to delete all messages?</string>
   <string name="chatview_delete_selected_confirmation_desc">Are you sure you want to delete selected messages?</string>
   <string name="chatview_no_internet">No internet. Chat requires connection.</string>
+  <string name="chatview_error">QuranGPT couldn\'t answer right now. Please try again in a moment.</string>
+  <string name="chatview_not_from_play">QuranGPT only works in Rattil from Google Play. Tap here to open it in the Play Store.</string>
   <string name="mnuAskBibleGPT">Ask QuranGPT</string>
 <!--  <string name="chatview_quota_reached">You\'ve reached your daily message limit. Upgrade to QuranGPT Pro for unlimited access with a 3-day free trial. Cancel anytime. Type \'info\' for details.</string>-->
   <string name="chatview_quota_reached_info">info</string>

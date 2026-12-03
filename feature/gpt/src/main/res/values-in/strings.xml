@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Apakah Anda yakin ingin menghapus semua pesan?</string>
   <string name="chatview_delete_selected_confirmation_desc">Apakah Anda yakin ingin menghapus pesan yang dipilih?</string>
   <string name="chatview_no_internet">Tidak ada internet. Obrolan memerlukan koneksi.</string>
+  <string name="chatview_error">QuranGPT tidak dapat menjawab saat ini. Silakan coba lagi sebentar lagi.</string>
+  <string name="chatview_not_from_play">QuranGPT hanya berfungsi di Rattil dari Google Play. Ketuk di sini untuk membukanya di Play Store.</string>
   <string name="mnuAskBibleGPT">Tanyakan kepada QuranGPT</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Mengobrol dengan QuranGPT</string>

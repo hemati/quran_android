@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">ئایا دڵنیایت کە دەتەوێت هەموو نامەکان بسڕیتەوە؟</string>
   <string name="chatview_delete_selected_confirmation_desc">ئایا دڵنیایت کە دەتەوێت نامە دیاریکراوەکان بسڕیتەوە؟</string>
   <string name="chatview_no_internet">هیچ هەستە بە ئینتەرنێت نیە. چات پەیوەندییەک پێویستە.</string>
+  <string name="chatview_error">QuranGPT ئێستا نەیتوانی وەڵام بداتەوە. تکایە کەمێکی تر دووبارە هەوڵ بدەرەوە.</string>
+  <string name="chatview_not_from_play">QuranGPT تەنها لە Rattil ـی Google Play کار دەکات. بۆ کردنەوەی لە Play Store لێرە دابگرە.</string>
   <string name="mnuAskBibleGPT">پرسیار لە QuranGPT</string>
   <string name="chatview_quota_reached_info">زانیاری</string>
   <string name="taptargetview_fap_biblegpt_title">چات کردن لەگەڵ QuranGPT</string>

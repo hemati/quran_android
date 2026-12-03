@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Adakah anda pasti mahu memadam semua mesej?</string>
   <string name="chatview_delete_selected_confirmation_desc">Adakah anda pasti mahu memadam mesej yang dipilih?</string>
   <string name="chatview_no_internet">Tiada internet. Sembang memerlukan sambungan.</string>
+  <string name="chatview_error">QuranGPT tidak dapat menjawab sekarang. Sila cuba lagi sebentar lagi.</string>
+  <string name="chatview_not_from_play">QuranGPT hanya berfungsi dalam Rattil dari Google Play. Ketik di sini untuk membukanya di Play Store.</string>
   <string name="mnuAskBibleGPT">Tanya QuranGPT</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Sembang dengan QuranGPT</string>

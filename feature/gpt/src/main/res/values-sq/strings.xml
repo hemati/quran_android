@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">A jeni i sigurt që dëshironi të fshini të gjitha mesazhet?</string>
   <string name="chatview_delete_selected_confirmation_desc">A jeni i sigurt që dëshironi të fshini mesazhet e zgjedhura?</string>
   <string name="chatview_no_internet">Nuk ka internet. Chat-i kërkon lidhje.</string>
+  <string name="chatview_error">QuranGPT nuk mundi të përgjigjej tani. Provo përsëri pas pak.</string>
+  <string name="chatview_not_from_play">QuranGPT funksionon vetëm në Rattil nga Google Play. Prek këtu për ta hapur në Play Store.</string>
   <string name="mnuAskBibleGPT">Pyet QuranGPT</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Bisedoni me QuranGPT</string>

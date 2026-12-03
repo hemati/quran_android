@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Да ли сте сигурни да желите да обришете све поруке?</string>
   <string name="chatview_delete_selected_confirmation_desc">Да ли сте сигурни да желите да обришете изабране поруке?</string>
   <string name="chatview_no_internet">Нема интернета. За ћаскање је потребна веза.</string>
+  <string name="chatview_error">QuranGPT тренутно није могао да одговори. Покушајте поново за тренутак.</string>
+  <string name="chatview_not_from_play">QuranGPT ради само у апликацији Rattil са Google Play-а. Додирните овде да бисте је отворили у Play продавници.</string>
   <string name="mnuAskBibleGPT">Питајте QuranGPT</string>
   <string name="chatview_quota_reached_info">инфо</string>
   <string name="taptargetview_fap_biblegpt_title">Ћаскајте са QuranGPT</string>

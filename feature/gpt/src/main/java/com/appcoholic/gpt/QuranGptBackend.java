@@ -1,5 +1,7 @@
 package com.appcoholic.gpt;
 
+import android.content.Context;
+import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -90,16 +92,37 @@ public final class QuranGptBackend {
 
   /** Whether the backend refused because this user reached its daily cap. */
   static boolean isDailyCapReached(Throwable error) {
-    Throwable t = error instanceof CompletionException && error.getCause() != null
-        ? error.getCause() : error;
-    return t instanceof FirebaseFunctionsException
-        && ((FirebaseFunctionsException) t).getCode() == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED;
+    return codeOf(error) == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED;
+  }
+
+  /**
+   * Whether the backend refused the caller: no valid App Check token (an app not from Google
+   * Play, a modified one, or App Check failing on the device) or no login.
+   */
+  static boolean isRejected(Throwable error) {
+    return codeOf(error) == FirebaseFunctionsException.Code.UNAUTHENTICATED;
+  }
+
+  /**
+   * Whether this installation came from Google Play, the only source App Check (Play Integrity)
+   * accepts. Unknown counts as yes, so nobody is sent to the store by mistake.
+   */
+  @SuppressWarnings("deprecation")
+  static boolean isInstalledFromPlay(Context context) {
+    try {
+      String pkg = context.getPackageName();
+      String installer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+          ? context.getPackageManager().getInstallSourceInfo(pkg).getInstallingPackageName()
+          : context.getPackageManager().getInstallerPackageName(pkg);
+      return "com.android.vending".equals(installer);
+    } catch (Exception e) {
+      return true;
+    }
   }
 
   /** Whether the error is the network's fault (nothing to report to Crashlytics). */
   static boolean isNetworkError(Throwable error) {
-    Throwable t = error instanceof CompletionException && error.getCause() != null
-        ? error.getCause() : error;
+    Throwable t = unwrap(error);
     if (t instanceof FirebaseFunctionsException) {
       FirebaseFunctionsException.Code code = ((FirebaseFunctionsException) t).getCode();
       return code == FirebaseFunctionsException.Code.UNAVAILABLE
@@ -111,6 +134,15 @@ public final class QuranGptBackend {
       }
     }
     return false;
+  }
+
+  private static Throwable unwrap(Throwable error) {
+    return error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+  }
+
+  private static FirebaseFunctionsException.Code codeOf(Throwable error) {
+    Throwable t = unwrap(error);
+    return t instanceof FirebaseFunctionsException ? ((FirebaseFunctionsException) t).getCode() : null;
   }
 
   private static Task<?> signedIn() {

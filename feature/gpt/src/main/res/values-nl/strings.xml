@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Weet je zeker dat je alle berichten wilt verwijderen?</string>
   <string name="chatview_delete_selected_confirmation_desc">Weet je zeker dat je de geselecteerde berichten wilt verwijderen?</string>
   <string name="chatview_no_internet">Geen internet. Chatten vereist een verbinding.</string>
+  <string name="chatview_error">QuranGPT kon nu niet antwoorden. Probeer het zo opnieuw.</string>
+  <string name="chatview_not_from_play">QuranGPT werkt alleen in Rattil uit Google Play. Tik hier om de app in de Play Store te openen.</string>
   <string name="mnuAskBibleGPT">Vraag het QuranGPT</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Chat met QuranGPT</string>

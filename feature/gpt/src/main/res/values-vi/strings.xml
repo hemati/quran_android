@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Bạn có chắc chắn muốn xóa tất cả tin nhắn không?</string>
   <string name="chatview_delete_selected_confirmation_desc">Bạn có chắc chắn muốn xóa các tin nhắn đã chọn không?</string>
   <string name="chatview_no_internet">Không có kết nối internet. Trò chuyện yêu cầu kết nối.</string>
+  <string name="chatview_error">QuranGPT hiện không thể trả lời. Vui lòng thử lại sau giây lát.</string>
+  <string name="chatview_not_from_play">QuranGPT chỉ hoạt động trong Rattil tải từ Google Play. Nhấn vào đây để mở trong Cửa hàng Play.</string>
   <string name="mnuAskBibleGPT">Hỏi QuranGPT</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Trò chuyện với QuranGPT</string>

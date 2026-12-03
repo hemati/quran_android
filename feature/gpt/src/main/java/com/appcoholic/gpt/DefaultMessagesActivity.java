@@ -3,9 +3,11 @@ package com.appcoholic.gpt;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Menu;
@@ -81,6 +83,7 @@ public class DefaultMessagesActivity extends AppCompatActivity
   private static final String TAG = "DefaultMessagesActivity";
   private static final String SENDER_ID = "User";
   private static final int MAX_CHAT_HISTORY = 6;
+  private static final String NOT_FROM_PLAY_ID = "-5";
   // Size guard in characters (no tokenizer on device); can be overridden via Remote Config
   private static final int DEFAULT_MAX_MESSAGE_CHARS = 4000;
   private static final int DEFAULT_MAX_CONTEXT_CHARS = 12000;
@@ -104,6 +107,9 @@ public class DefaultMessagesActivity extends AppCompatActivity
   private Message welcomeMessage;
   private Message isTypingMessage;
   private Message noInternetMessage;
+  // shown in the chat when QuranGPT fails, so the question isn't left without a reply
+  private Message errorMessage;
+  private Message notFromPlayMessage;
 
 
   private String reference;
@@ -219,6 +225,25 @@ public class DefaultMessagesActivity extends AppCompatActivity
     welcomeMessage = createMessage("-1", "Assistant", getString(R.string.chatview_empty_message));
     isTypingMessage = createMessage("-2", "Assistant", "...");
     noInternetMessage = createMessage("-3", "Assistant", getString(R.string.chatview_no_internet));
+    errorMessage = createMessage("-4", "Assistant", getString(R.string.chatview_error));
+    notFromPlayMessage = createMessage(NOT_FROM_PLAY_ID, "Assistant", getString(R.string.chatview_not_from_play));
+  }
+
+  /** Puts a notice (not part of the stored chat) at the bottom of the chat, once. */
+  private void showNotice(Message notice) {
+    messagesAdapter.delete(notice);
+    notice.setCreatedAt(new Date());
+    messagesAdapter.addToStart(notice, true);
+  }
+
+  private void openPlayStore() {
+    String pkg = getPackageName();
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
+    } catch (ActivityNotFoundException e) {
+      startActivity(new Intent(Intent.ACTION_VIEW,
+          Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
+    }
   }
 
   private void setupMessageInput() {
@@ -243,6 +268,12 @@ public class DefaultMessagesActivity extends AppCompatActivity
     messagesAdapter = new MessagesListAdapter<>(SENDER_ID, holders, null);
     messagesAdapter.enableSelectionMode(this);
     messagesAdapter.setLoadMoreListener(this);
+    // the "only in the app from Google Play" notice links to the store
+    messagesAdapter.setOnMessageClickListener(message -> {
+      if (NOT_FROM_PLAY_ID.equals(message.getId())) {
+        openPlayStore();
+      }
+    });
     messagesList.setAdapter(messagesAdapter);
 
     db = new DatabaseHelper(this);
@@ -296,7 +327,7 @@ public class DefaultMessagesActivity extends AppCompatActivity
       List<ChatMessage> chatMessagesContext = getChatContextFromDb();
 
       if (!isNetworkAvailable()) {
-        runOnUiThread(() -> messagesAdapter.addToStart(noInternetMessage, true));
+        runOnUiThread(() -> showNotice(noInternetMessage));
         return true;
       }
 
@@ -320,12 +351,27 @@ public class DefaultMessagesActivity extends AppCompatActivity
             }
             if (error != null) {
               Log.e(TAG, "Failed to get response", error);
-              if (!QuranGptBackend.isNetworkError(error) && !QuranGptBackend.isDailyCapReached(error)) {
+              if (!QuranGptBackend.isNetworkError(error) && !QuranGptBackend.isDailyCapReached(error)
+                  && !QuranGptBackend.isRejected(error)) {
                 FirebaseCrashlytics.getInstance().recordException(error);
               }
             }
-            Toast.makeText(this, "QuranGPT is not available at the moment. Please try again later.",
-                Toast.LENGTH_LONG).show();
+            // a reply in the chat instead of a toast, so the question isn't left unanswered
+            String reason;
+            if (error != null && QuranGptBackend.isNetworkError(error)) {
+              reason = "network";
+              showNotice(noInternetMessage);
+            } else if (error != null && QuranGptBackend.isRejected(error)
+                && !QuranGptBackend.isInstalledFromPlay(this)) {
+              reason = "not_from_play";
+              showNotice(notFromPlayMessage);
+            } else {
+              reason = error == null ? "empty" : QuranGptBackend.isRejected(error) ? "rejected" : "error";
+              showNotice(errorMessage);
+            }
+            Bundle errorParams = new Bundle();
+            errorParams.putString("reason", reason);
+            firebaseAnalytics.logEvent("chat_answer_failed", errorParams);
           }));
       logFirebaseEvent("message_sent", message);
       return true;

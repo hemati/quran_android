@@ -5,6 +5,8 @@
   <string name="chatview_delete_confirmation_desc">Är du säker på att du vill radera alla meddelanden?</string>
   <string name="chatview_delete_selected_confirmation_desc">Är du säker på att du vill radera de valda meddelandena?</string>
   <string name="chatview_no_internet">Ingen internetanslutning. Chatt kräver en anslutning.</string>
+  <string name="chatview_error">QuranGPT kunde inte svara just nu. Försök igen om en stund.</string>
+  <string name="chatview_not_from_play">QuranGPT fungerar bara i Rattil från Google Play. Tryck här för att öppna appen i Play Butik.</string>
   <string name="mnuAskBibleGPT">Fråga QuranGPT</string>
   <string name="chatview_quota_reached_info">info</string>
   <string name="taptargetview_fap_biblegpt_title">Chatta med QuranGPT</string>
