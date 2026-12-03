@@ -1,0 +1,14 @@
+<en-US>
+What's new in 2.13.0:
+• QuranGPT now runs on a newer, more accurate AI model.
+• Every Quran quote in QuranGPT's answers is checked word for word against the verified text before you see it.
+• QuranGPT stays on Islam and religion and stays neutral on political questions.
+• Fixed a blank screen when leaving the app right after opening it.
+</en-US>
+<de-DE>
+Neu in 2.13.0:
+• QuranGPT nutzt jetzt ein neueres, genaueres KI-Modell.
+• Jedes Koranzitat in den Antworten von QuranGPT wird vor der Anzeige Wort für Wort mit dem geprüften Text abgeglichen.
+• QuranGPT bleibt beim Thema Islam und Religion und bei politischen Fragen neutral.
+• Behoben: leerer Bildschirm, wenn man die App direkt nach dem Öffnen verlässt.
+</de-DE>
