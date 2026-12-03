@@ -93,6 +93,9 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
   // Rattil: whether the running page check answered; an answer that arrives while the activity
   // is paused (presenter unbound) is dropped, and the screen stayed blank after resuming
   private var pagesCheckPending = false
+  // Rattil: onPause() dismisses the download prompt and error dialogs, and nothing showed them
+  // again: leaving right after the start (home button, locked screen) left a blank screen
+  private var recheckOnResume = false
   private var migrating = false
 
   private val scope = MainScope()
@@ -154,13 +157,15 @@ class QuranDataActivity : AppCompatActivity(), SimpleDownloadListener, OnRequest
     if (!didCheckPermissions) {
       didCheckPermissions = true
       checkPermissions()
-    } else if (pagesCheckPending && !migrating) {
-      // Rattil: paused during the check (e.g. the screen locked right after launch): check again
+    } else if (recheckOnResume && !migrating) {
+      // Rattil: paused during the check or with a dialog open: check again, which shows it again
+      recheckOnResume = false
       checkPages()
     }
   }
 
   override fun onPause() {
+    recheckOnResume = pagesCheckPending || promptForDownloadDialog != null || errorDialog != null
     disposable?.dispose()
     quranDataPresenter.unbind(this)
     downloadReceiver?.let { receiver ->
