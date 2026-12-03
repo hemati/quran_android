@@ -9,6 +9,7 @@ Fork von [quran/quran_android](https://github.com/quran/quran_android) (GPLv3) m
 ./gradlew bundleMadaniRelease                           # Release-AAB, signiert über keystore.properties
 ./gradlew testMadaniDebugUnitTest testReleaseUnitTest   # Unit-Tests (:app bzw. Bibliotheksmodule)
 ./gradlew lintMadaniDebug
+(cd firebase/functions && npm test)                    # QuranGPT-Backend: Vers-Wächter, Anfragen
 git fetch quran_android && git merge quran_android/main  # Upstream-Sync, Regeln siehe unten
 # frischer Klon: git remote add quran_android https://github.com/quran/quran_android.git
 ```
@@ -30,7 +31,11 @@ git fetch quran_android && git merge quran_android/main  # Upstream-Sync, Regeln
 
 - Abo-IDs `qurangpt_subscription`, `qurangpt_subscription_yearly` stehen auch in `PagerActivity.kt` (`PRO_SKUS`). Bei Änderungen beide Stellen anpassen. Nur `PurchaseState.PURCHASED` schaltet Pro frei.
 - `BillingHelper` ist ein Singleton. Seine Listener-Callbacks laufen über den Main-Looper, weil Billing 9 teils auf Hintergrund-Threads zurückruft.
-- Remote Config steuert den Chat: `openai_model_key`, `openai_reasoning_effort` (nur Reasoning-Modelle; leer = nicht gesendet), `openai_max_output_tokens`, `openai_max_message_chars`, `openai_max_context_chars`, `max_messages_per_day`, `vector_store_id`. Änderungen gelten sofort auch für alte App-Versionen; neue Modelle deshalb per Bedingung auf die Build-Nummer ausrollen.
+- QuranGPT ab 2.13.0: Die App fragt das Backend `firebase/functions` (Cloud Function `quranGptChat`, europe-west1, Projekt `quran-82a42`). Dort liegen OpenAI-Key (Secret Manager `OPENAI_API_KEY`), Modell, Prompt (`prompt.js`) und Vector Store (Env-Variablen `QURANGPT_*`, Defaults in `index.js`). Aufrufe brauchen App Check (Play Integrity, nur Play-Installationen) und einen anonymen Firebase-Login. Das Backend begrenzt pro Nutzer und Tag (`qurangptQuota`), prüft jedes Koranzitat (`verses.js`) und speichert jeden Austausch in `qurangptChats` (uid, `installId` = `UniqueIDGenerator`, Frage, Antwort, Original bei Korrekturen). Die App legt ihre Kopie weiter unter `users/{installId}/messages` ab.
+- Deploy: `firebase/functions/quran/` erst mit `tools/quran-gpt-eval/build_verse_data.py` erzeugen (gitignored; `.gcloudignore` lädt es hoch, ohne startet die Funktion nicht), dann aus `firebase/`: `gcloud functions deploy quranGptChat --gen2 --project quran-82a42 --region europe-west1 --runtime nodejs22 --source functions --entry-point quranGptChat --trigger-http --allow-unauthenticated --set-secrets OPENAI_API_KEY=OPENAI_API_KEY:latest --memory 256Mi --timeout 60s --max-instances 20`.
+- Modell- oder Prompt-Änderungen nur nach Eval mit `tools/quran-gpt-eval` (`eval.py`, auch `--conversations`, blind bewertet; Anleitung in den Skripten). Nach Änderungen am Vers-Wächter `reguard.py` über gespeicherte Antworten laufen lassen.
+- Firestore-Regeln: `firebase/firestore.rules` (Apps dürfen nur Chatnachrichten anlegen, nichts lesen). Vor dem Ausrollen über die Rules-API testen.
+- Versionen vor 2.13.0 lesen Key und Chat-Einstellungen aus Remote Config: `openai_api_key`, `openai_model_key`, `openai_reasoning_effort` (nur Reasoning-Modelle; leer = nicht gesendet), `openai_max_output_tokens`, `openai_max_message_chars`, `openai_max_context_chars`, `vector_store_id`. `max_messages_per_day` gilt für alle Versionen. Änderungen gelten sofort auch für alte App-Versionen; neue Modelle deshalb per Bedingung auf die Build-Nummer ausrollen.
 - Werbung: AdMob mit Mediation (Meta, Unity; InMobi-Adapter ist eingebunden). `MobileAds.initialize` und jeder Ad-Load erst nach UMP-Einwilligung (`AdsInitializer`, `canRequestAds()`). Die `RequestConfiguration` begrenzt die Altersfreigabe auf T.
 
 ## Upstream-Merges
