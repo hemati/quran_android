@@ -14,6 +14,12 @@ const verses = require("./verses");
 
 initializeApp();
 
+// The verse guard checks answers against the Quran texts in quran/ (generated, not in git, see
+// .gcloudignore). Without them it could check nothing, so the function does not start at all.
+if (!verses.loadVerses("en") || !verses.loadVerses("ar")) {
+  throw new Error("Quran texts missing in quran/: run tools/quran-gpt-eval/build_verse_data.py");
+}
+
 // Configuration through environment variables, so model and limits change with a redeploy
 // (`gcloud functions deploy ... --update-env-vars QURANGPT_MODEL=...`) without an app update.
 // OPENAI_API_KEY comes from Secret Manager (`--set-secrets`).

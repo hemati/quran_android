@@ -1,0 +1,7 @@
+# What `gcloud functions deploy` leaves out. Written by hand on purpose: without this file gcloud
+# derives one from .gitignore and would drop quran/, the verse texts the verse guard needs.
+.gcloudignore
+.gitignore
+node_modules/
+test/
+*.log
