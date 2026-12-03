@@ -154,3 +154,12 @@ test("removes a citation artifact cut off at the end of the answer", () => {
   assert.equal(fixes[0].type, "artifact");
   assert.equal(text, "She is honoured above the women of the worlds (3:42).");
 });
+
+test("leaves a reference alone that is not right next to a quote from another verse", () => {
+  // the answer names 2:191 for one point and quotes "the preceding verse" (2:190) for another
+  const answer = "For example, Quran 2:191 speaks of killing opponents wherever they are encountered, but the " +
+    "preceding verse identifies those being fought as “those who fight you” and prohibits transgression.";
+  const {text, fixes} = guard(answer, "en");
+  assert.deepEqual(fixes, []);
+  assert.equal(text, answer);
+});

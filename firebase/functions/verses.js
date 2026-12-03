@@ -247,6 +247,12 @@ function guard(answer, lang) {
     // a quote only loosely tied to a reference may be something else (a hadith, a scholar's words)
     if (!strict && best.score < 0.5) return;
     const verses = loadVerses(best.ed);
+    // a reference further away may be about something else ("2:191 says …, but the preceding verse
+    // calls them “those who fight you”"): a quote that is the exact text of some verse stays as it is
+    if (!strict) {
+      const anywhere = locate(verses, q.quote);
+      if (anywhere && anywhere.score >= EXACT) return;
+    }
     const single = ref.from === ref.to ? locate(verses, q.quote) : null;
     const actual = single && single.score >= EXACT ? single : locateNear(verses, q.quote, ref);
     const cited = `${ref.surah}:${ref.from}${ref.to !== ref.from ? "-" + ref.to : ""}`;
