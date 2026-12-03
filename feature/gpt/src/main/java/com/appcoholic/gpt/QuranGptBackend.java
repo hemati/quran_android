@@ -120,6 +120,23 @@ public final class QuranGptBackend {
     }
   }
 
+  /**
+   * Whether the call failed on the way to the backend (no connection): the Functions SDK then
+   * reports INTERNAL with the IOException as cause. A timeout or an error from the backend itself
+   * (UNAVAILABLE) is not the user's connection.
+   */
+  static boolean isConnectionProblem(Throwable error) {
+    for (Throwable c = unwrap(error); c != null; c = c.getCause()) {
+      if (c instanceof java.io.InterruptedIOException) {
+        return false;
+      }
+      if (c instanceof java.io.IOException) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Whether the error is the network's fault (nothing to report to Crashlytics). */
   static boolean isNetworkError(Throwable error) {
     Throwable t = unwrap(error);

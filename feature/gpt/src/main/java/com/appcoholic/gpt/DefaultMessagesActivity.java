@@ -358,7 +358,7 @@ public class DefaultMessagesActivity extends AppCompatActivity
             }
             // a reply in the chat instead of a toast, so the question isn't left unanswered
             String reason;
-            if (error != null && QuranGptBackend.isNetworkError(error)) {
+            if (!isNetworkAvailable() || (error != null && QuranGptBackend.isConnectionProblem(error))) {
               reason = "network";
               showNotice(noInternetMessage);
             } else if (error != null && QuranGptBackend.isRejected(error)
