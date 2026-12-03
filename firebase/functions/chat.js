@@ -14,34 +14,35 @@ const DEFAULT_MAX_OUTPUT_TOKENS_REASONING = 2000;
 
 /**
  * Checks what the app sent: a short chat history ending with the user's question. Throws an
- * Error with a client-safe message when it is malformed or too large.
+ * Error with a client-safe message when the question is missing, malformed or too long. The
+ * history before it is only context: malformed messages are skipped, a long earlier answer is
+ * cut, and the oldest messages go when there are too many, so one long answer can't block every
+ * later question.
  */
 function validateMessages(messages) {
   if (!Array.isArray(messages) || messages.length === 0) {
     throw new Error("messages must be a non-empty array");
   }
-  if (messages.length > MAX_MESSAGES) {
-    throw new Error(`at most ${MAX_MESSAGES} messages`);
-  }
-  let total = 0;
-  const clean = messages.map((m) => {
-    if (!m || (m.role !== "user" && m.role !== "assistant") || typeof m.text !== "string") {
-      throw new Error("each message needs role user|assistant and a text");
-    }
-    const text = m.text.trim();
-    if (text.length === 0 || text.length > MAX_MESSAGE_CHARS) {
-      throw new Error(`message text must be 1-${MAX_MESSAGE_CHARS} characters`);
-    }
-    total += text.length;
-    return {role: m.role, text};
-  });
-  if (total > MAX_TOTAL_CHARS) {
-    throw new Error(`conversation too long (max ${MAX_TOTAL_CHARS} characters)`);
-  }
-  if (clean[clean.length - 1].role !== "user") {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "user" || typeof last.text !== "string") {
     throw new Error("the last message must be the user's");
   }
-  return clean;
+  const question = last.text.trim();
+  if (question.length === 0 || question.length > MAX_MESSAGE_CHARS) {
+    throw new Error(`message text must be 1-${MAX_MESSAGE_CHARS} characters`);
+  }
+  let budget = MAX_TOTAL_CHARS - question.length;
+  const history = [];
+  for (let i = messages.length - 2; i >= 0 && history.length < MAX_MESSAGES - 1; i--) {
+    const m = messages[i];
+    if (!m || (m.role !== "user" && m.role !== "assistant") || typeof m.text !== "string") continue;
+    const text = m.text.trim().slice(0, MAX_MESSAGE_CHARS);
+    if (text.length === 0) continue;
+    if (text.length > budget) break;
+    budget -= text.length;
+    history.unshift({role: m.role, text});
+  }
+  return [...history, {role: "user", text: question}];
 }
 
 /**
