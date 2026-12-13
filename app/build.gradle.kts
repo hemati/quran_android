@@ -99,8 +99,8 @@ android {
   namespace = "com.quran.labs.androidquran"
 
   defaultConfig {
-    versionCode = 261208
-    versionName = "2.13.0"
+    versionCode = 261213
+    versionName = "2.13.1"
     testInstrumentationRunner = "com.quran.labs.androidquran.core.QuranTestRunner"
   }
 

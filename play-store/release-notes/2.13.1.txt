@@ -1,0 +1,12 @@
+<en-US>
+What's new in 2.13.1:
+• Out of QuranGPT questions? The video for more questions now starts right away, and if no video is available, you get your questions anyway.
+• QuranGPT Pro subscribers can ask many more questions per day.
+• Smaller fixes and improvements.
+</en-US>
+<de-DE>
+Neu in 2.13.1:
+• Keine QuranGPT-Fragen mehr übrig? Das Video für neue Fragen startet jetzt sofort, und ist gerade keins verfügbar, bekommst du die Fragen trotzdem.
+• Mit QuranGPT Pro kannst du deutlich mehr Fragen am Tag stellen.
+• Kleinere Fehlerbehebungen und Verbesserungen.
+</de-DE>
