@@ -286,15 +286,25 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
         // decides in loadRewardedAd().
         () -> {
           if (!waitingForRewarded) return;
-          boolean formComing = consentInformation.getConsentStatus()
-              == ConsentInformation.ConsentStatus.REQUIRED;
-          // reading the consent form is not waiting for an ad: the 5 s start after it
-          if (formComing) handler.removeCallbacks(rewardedWaitOver);
-          UserMessagingPlatform.loadAndShowConsentFormIfRequired(hostActivity, formError -> {
-            if (!waitingForRewarded) return;
-            if (formComing) handler.postDelayed(rewardedWaitOver, REWARDED_WAIT_MS);
+          if (consentInformation.getConsentStatus() != ConsentInformation.ConsentStatus.REQUIRED) {
             loadRewardedAd();
-          });
+            return;
+          }
+          // the 5 s keep running while the form loads; reading it is not waiting for an ad, so they
+          // pause while it is shown and start again after it
+          UserMessagingPlatform.loadConsentForm(hostActivity,
+              form -> {
+                if (!waitingForRewarded) return;
+                handler.removeCallbacks(rewardedWaitOver);
+                form.show(hostActivity, formError -> {
+                  if (!waitingForRewarded) return;
+                  handler.postDelayed(rewardedWaitOver, REWARDED_WAIT_MS);
+                  loadRewardedAd();
+                });
+              },
+              loadError -> {
+                if (waitingForRewarded) loadRewardedAd();
+              });
         },
         requestError -> {
           Log.w("UMP", "Consent request failed: " + requestError.getMessage());

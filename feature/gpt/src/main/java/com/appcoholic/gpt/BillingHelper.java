@@ -302,8 +302,9 @@ public class BillingHelper {
             .build(),
         (billingResult, purchases) -> {
           if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-            if (purchasesAtStart != completedPurchases.get() && !containsPurchased(purchases)) {
-              // out of date: a purchase completed while this query ran
+            if (purchasesAtStart != completedPurchases.get()) {
+              // out of date: a purchase completed while this query ran. Even with a subscription
+              // in it, it may hold the old plan's token in place of the one just bought.
               queryPurchases();
               return;
             }

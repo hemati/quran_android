@@ -152,7 +152,7 @@ exports.quranGptChat = onCall({
   const text = checked.text;
   const usage = chat.usageOf(response);
   // the log gets usage and fix types only; the conversation goes to Firestore (qurangptChats)
-  logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text, pro: isPro,
+  logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text, quotaTier: isPro ? "pro" : "free",
     verseFixes: checked.fixes.map((f) => f.type), invalidReferences: checked.invalid.length});
   if (!text) {
     await refundQuota(quotaKey);

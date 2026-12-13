@@ -111,8 +111,24 @@ async function allowCheck(db, uid, day) {
   });
 }
 
-// Checks under way in this instance, by token hash: simultaneous chats with the same token share
-// one Play lookup and one slot of the user's daily budget.
+/** Gives a lookup slot back, after a failure that was Play's or the network's, not the token's. */
+async function refundCheck(db, uid, day) {
+  const ref = db.collection(CHECKS_COLLECTION).doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const stored = snap.exists ? snap.data() : undefined;
+    if (stored && stored.day === day && stored.count > 0) tx.set(ref, {day, count: stored.count - 1});
+  });
+}
+
+/** A timeout, network error or Play 5xx: says nothing about the token. */
+function isTransient(error) {
+  const status = error && error.response && error.response.status;
+  return !status || status >= 500;
+}
+
+// Checks under way in this instance, by user and token: simultaneous chats of one installation
+// share one Play lookup and one slot of its daily budget.
 const inFlight = new Map();
 
 /**
@@ -120,7 +136,7 @@ const inFlight = new Map();
  * counts as not Pro (the normal cap), so a broken check can't make chats unlimited.
  */
 function isPro(token, options) {
-  const key = tokenKey(token);
+  const key = `${options.uid}:${tokenKey(token)}`;
   const running = inFlight.get(key);
   if (running) return running;
   const check = checkPro(token, options).finally(() => inFlight.delete(key));
@@ -137,8 +153,9 @@ async function checkPro(token, {db, logger, uid, now = Date.now(), fetch = fetch
   } catch (e) {
     logger.warn("pro cache read failed", {error: String(e)});
   }
+  const day = new Date(now).toISOString().slice(0, 10);
   try {
-    if (!(await allowCheck(db, uid, new Date(now).toISOString().slice(0, 10)))) {
+    if (!(await allowCheck(db, uid, day))) {
       logger.warn("pro checks used up for today", {uid});
       return false;
     }
@@ -155,6 +172,14 @@ async function checkPro(token, {db, logger, uid, now = Date.now(), fetch = fetch
       // so Pro works as soon as the access is granted. Status and code only: the error message
       // can contain the request URL, and with it the purchase token.
       logger.error("pro check failed", {status: e && e.response && e.response.status, code: e && e.code});
+      // a short Play outage must not use up a subscriber's lookups for the day
+      if (isTransient(e)) {
+        try {
+          await refundCheck(db, uid, day);
+        } catch (refundError) {
+          logger.warn("pro check refund failed", {error: String(refundError)});
+        }
+      }
       return false;
     }
     subscription = undefined;

@@ -157,3 +157,16 @@ test("simultaneous checks of one token share one Play lookup", async () => {
   assert.equal(lookups, 1);
   assert.equal(db.docs.get("qurangptProChecks/u1").count, 1);
 });
+
+test("a Play outage gives the lookup back, a refused token does not", async () => {
+  const db = fakeDb();
+  const outage = async () => { throw Object.assign(new Error("timeout"), {code: "ETIMEDOUT"}); };
+  for (let i = 0; i < 8; i++) {
+    assert.equal(await pro.isPro("token", {db, logger: quietLogger, uid: "u1", now: NOW, fetch: outage}), false);
+  }
+  assert.equal(db.docs.get("qurangptProChecks/u1").count, 0);
+
+  const forbidden = async () => { throw Object.assign(new Error("forbidden"), {response: {status: 403}}); };
+  await pro.isPro("token", {db, logger: quietLogger, uid: "u2", now: NOW, fetch: forbidden});
+  assert.equal(db.docs.get("qurangptProChecks/u2").count, 1);
+});
