@@ -4,6 +4,8 @@
 // Every call needs a valid App Check token (Play Integrity: a genuine app from Play on a genuine
 // device) and a Firebase Auth user (anonymous). A per-user daily cap on the server bounds the
 // cost even if a client is tampered with; the app keeps its own, lower limit and paywall.
+// Pro subscribers (Play purchase token checked with the Play Developer API, pro.js) get a much
+// higher cap: the paywall promises them unlimited chats, the cap only stops abuse.
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
@@ -11,6 +13,7 @@ const {initializeApp} = require("firebase-admin/app");
 const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const chat = require("./chat");
 const verses = require("./verses");
+const pro = require("./pro");
 
 initializeApp();
 
@@ -31,6 +34,8 @@ const config = () => ({
   maxOutputTokens: parseInt(process.env.QURANGPT_MAX_OUTPUT_TOKENS || "0", 10) || 0,
   vectorStoreId: process.env.QURANGPT_VECTOR_STORE_ID || "vs_6b1084e6be188191a01a423d752b1b1a",
   dailyCap: parseInt(process.env.QURANGPT_DAILY_CAP || "60", 10) || 60,
+  // fair use for Pro ("unlimited chats"): far above what a person asks in a day
+  proDailyCap: parseInt(process.env.QURANGPT_PRO_DAILY_CAP || "500", 10) || 500,
   // knowledge base v2: file_search hits per answer, and searching only the user's language
   maxResults: parseInt(process.env.QURANGPT_MAX_RESULTS || "8", 10) || 0,
   langFilter: process.env.QURANGPT_KB_LANG_FILTER !== "0",
@@ -112,7 +117,9 @@ exports.quranGptChat = onCall({
   }
 
   const cfg = config();
-  await consumeQuota(uid, cfg.dailyCap);
+  const purchaseToken = pro.tokenOf(request.data && request.data.purchaseToken);
+  const isPro = purchaseToken ? await pro.isPro(purchaseToken, {db: getFirestore(), logger}) : false;
+  await consumeQuota(uid, isPro ? cfg.proDailyCap : cfg.dailyCap);
 
   const lang = chat.kbLanguage(request.data && request.data.lang, messages[messages.length - 1].text);
   const body = chat.buildRequest({messages, ...cfg, kbLang: cfg.langFilter ? lang : ""});
@@ -133,7 +140,7 @@ exports.quranGptChat = onCall({
   const text = checked.text;
   const usage = chat.usageOf(response);
   // the log gets usage and fix types only; the conversation goes to Firestore (qurangptChats)
-  logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text,
+  logger.info("qurangpt answer", {model: response.model, ...usage, empty: !text, pro: isPro,
     verseFixes: checked.fixes.map((f) => f.type), invalidReferences: checked.invalid.length});
   if (!text) {
     await refundQuota(uid);

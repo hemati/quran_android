@@ -44,6 +44,11 @@ public class BillingHelper {
   /** Where the running purchase flow was started from (paywall source), for the funnel events. */
   private String purchaseSource = "unknown";
   private String purchaseProductId = "";
+  /** The running purchase flow's offer ("trial" or "base") and prices, for purchase_completed. */
+  private String purchaseOfferType = "";
+  private long purchaseChargedMicros;
+  private long purchasePriceMicros;
+  private String purchaseCurrency = "";
 
   private static final long[] ACK_RETRY_DELAYS_MS = {5_000L, 30_000L, 120_000L};
   /**
@@ -189,9 +194,13 @@ public class BillingHelper {
       if (containsPurchased(purchases)) {
         completedPurchases.incrementAndGet();
       }
+      ProPurchaseStore.saveFromUpdate(appContext, purchases);
       for (Purchase purchase : purchases) {
-        logPurchaseEvent(purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED
-            ? "purchase_completed" : "purchase_pending", productIdOf(purchase), null);
+        if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+          firebaseAnalytics.logEvent("purchase_completed", purchaseCompletedParams(productIdOf(purchase)));
+        } else {
+          logPurchaseEvent("purchase_pending", productIdOf(purchase), null);
+        }
       }
       notifyListener(l -> l.onPurchasesUpdated(purchases));
     } else if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
@@ -224,6 +233,28 @@ public class BillingHelper {
     return products.isEmpty() ? "" : products.get(0);
   }
 
+  /**
+   * The completed purchase with paywall source, SKU, offer and price. `value`/`currency` is what
+   * the purchase charges now (0 with a free trial), `price` the renewing price. Offer and prices
+   * belong to the flow this app started; a purchase completing outside one (e.g. a pending
+   * payment that went through later) has them empty.
+   */
+  @VisibleForTesting
+  Bundle purchaseCompletedParams(String productId) {
+    boolean fromThisFlow = productId != null && productId.equals(purchaseProductId);
+    Bundle params = new Bundle();
+    params.putString("source", purchaseSource);
+    params.putString("product_id", productId != null ? productId : "");
+    params.putString("offer", fromThisFlow ? purchaseOfferType : "");
+    params.putString("trial", fromThisFlow ? ("trial".equals(purchaseOfferType) ? "yes" : "no") : "");
+    if (fromThisFlow && !purchaseCurrency.isEmpty()) {
+      params.putDouble(FirebaseAnalytics.Param.VALUE, purchaseChargedMicros / 1_000_000.0);
+      params.putString(FirebaseAnalytics.Param.CURRENCY, purchaseCurrency);
+      params.putDouble(FirebaseAnalytics.Param.PRICE, purchasePriceMicros / 1_000_000.0);
+    }
+    return params;
+  }
+
   private void logPurchaseEvent(String event, String productId, String reason) {
     Bundle params = new Bundle();
     params.putString("source", purchaseSource);
@@ -254,6 +285,7 @@ public class BillingHelper {
               queryPurchases();
               return;
             }
+            ProPurchaseStore.saveFromQuery(appContext, purchases);
             notifyListener(l -> l.onPurchasesQueried(purchases));
           } else {
             Log.e(TAG, "Error querying purchases: " + billingResult.getDebugMessage());
@@ -294,10 +326,16 @@ public class BillingHelper {
     });
   }
 
-  public void launchBillingFlow(ProductDetails productDetails, String offerToken, String source,
-      String offerType) {
+  public void launchBillingFlow(ProductDetails productDetails,
+      ProductDetails.SubscriptionOfferDetails offer, String source) {
+    String offerType = SubscriptionOffers.freeTrialPeriod(offer) != null ? "trial" : "base";
     purchaseSource = source;
     purchaseProductId = productDetails.getProductId();
+    purchaseOfferType = offerType;
+    ProductDetails.PricingPhase renewal = SubscriptionOffers.renewalPhase(offer);
+    purchasePriceMicros = renewal != null ? renewal.getPriceAmountMicros() : 0L;
+    purchaseCurrency = renewal != null ? renewal.getPriceCurrencyCode() : "";
+    purchaseChargedMicros = SubscriptionOffers.firstChargeMicros(offer);
     if (activity == null || activity.isFinishing()) {
       logPurchaseEvent("purchase_failed", purchaseProductId, "no_activity");
       notifyListener(l -> l.onPurchaseError("Purchase could not be started"));
@@ -307,13 +345,14 @@ public class BillingHelper {
     params.putString("source", source);
     params.putString("product_id", purchaseProductId);
     params.putString("offer", offerType);
+    params.putString("trial", "trial".equals(offerType) ? "yes" : "no");
     firebaseAnalytics.logEvent("purchase_started", params);
 
     List<BillingFlowParams.ProductDetailsParams> productDetailsParamsList = new ArrayList<>();
     productDetailsParamsList.add(
         BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(productDetails)
-            .setOfferToken(offerToken)
+            .setOfferToken(offer.getOfferToken())
             .build()
     );
 

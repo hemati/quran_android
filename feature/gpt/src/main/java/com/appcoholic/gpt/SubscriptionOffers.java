@@ -56,15 +56,24 @@ final class SubscriptionOffers {
       return null;
     }
     ProductDetails.SubscriptionOfferDetails offer = chooseOffer(productDetails);
-    if (offer == null) {
-      return null;
-    }
+    return offer != null ? renewalPhase(offer) : null;
+  }
+
+  /** The renewing (infinitely recurring) phase of the given offer, or null if it has none. */
+  @Nullable
+  static ProductDetails.PricingPhase renewalPhase(ProductDetails.SubscriptionOfferDetails offer) {
     for (ProductDetails.PricingPhase phase : offer.getPricingPhases().getPricingPhaseList()) {
       if (phase.getRecurrenceMode() == ProductDetails.RecurrenceMode.INFINITE_RECURRING) {
         return phase;
       }
     }
     return null;
+  }
+
+  /** What buying the offer charges right away: its first phase (0 with a free trial). */
+  static long firstChargeMicros(ProductDetails.SubscriptionOfferDetails offer) {
+    List<ProductDetails.PricingPhase> phases = offer.getPricingPhases().getPricingPhaseList();
+    return phases.isEmpty() ? 0L : phases.get(0).getPriceAmountMicros();
   }
 
   static boolean isFreeWeek(@Nullable String period) {

@@ -339,7 +339,10 @@ public class DefaultMessagesActivity extends AppCompatActivity
         quotaManager.consume();
       }
 
-      QuranGptBackend.ask(chatMessagesContext, UniqueIDGenerator.getUniqueID(this), appVersion())
+      // Pro: the backend checks the subscription with Play and lifts the free daily cap
+      String purchaseToken = isUserSubscribed() ? ProPurchaseStore.token(this) : null;
+      QuranGptBackend.ask(chatMessagesContext, UniqueIDGenerator.getUniqueID(this), appVersion(),
+          purchaseToken)
           .whenComplete((text, error) -> runOnUiThread(() -> {
             messagesAdapter.delete(isTypingMessage);
             if (error == null && text != null && !text.trim().isEmpty()) {
@@ -366,7 +369,9 @@ public class DefaultMessagesActivity extends AppCompatActivity
               reason = "not_from_play";
               showNotice(notFromPlayMessage);
             } else {
-              reason = error == null ? "empty" : QuranGptBackend.isRejected(error) ? "rejected" : "error";
+              reason = error == null ? "empty"
+                  : QuranGptBackend.isRejected(error) ? "rejected"
+                  : QuranGptBackend.isDailyCapReached(error) ? "daily_cap" : "error";
               showNotice(errorMessage);
             }
             Bundle errorParams = new Bundle();

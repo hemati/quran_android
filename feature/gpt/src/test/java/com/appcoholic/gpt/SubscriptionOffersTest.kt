@@ -1,8 +1,8 @@
 package com.appcoholic.gpt
 
-import com.android.billingclient.api.ProductDetails
-import org.json.JSONArray
-import org.json.JSONObject
+import com.appcoholic.gpt.TestBilling.basePlan
+import com.appcoholic.gpt.TestBilling.product
+import com.appcoholic.gpt.TestBilling.trialOffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -62,45 +62,13 @@ class SubscriptionOffersTest {
     assertEquals(0, SubscriptionOffers.yearlySavingsPercent(0, "EUR", 8_490_000, "EUR"))
   }
 
-  private fun product(vararg offers: JSONObject): ProductDetails {
-    val json = JSONObject()
-      .put("productId", "qurangpt_subscription")
-      .put("type", "subs")
-      .put("title", "Pro")
-      .put("name", "Pro")
-      .put("description", "")
-      .put("subscriptionOfferDetails", JSONArray(offers.toList()))
-    val constructor = ProductDetails::class.java.getDeclaredConstructor(String::class.java)
-    constructor.isAccessible = true
-    return constructor.newInstance(json.toString())
-  }
+  @Test
+  fun `a free trial charges nothing now and the base plan its price`() {
+    val trial = SubscriptionOffers.chooseOffer(product(basePlan(990_000), trialOffer()))!!
+    val base = SubscriptionOffers.chooseOffer(product(basePlan(990_000)))!!
 
-  private fun basePlan(micros: Long): JSONObject = JSONObject()
-    .put("basePlanId", "monthly")
-    .put("offerIdToken", "base-token")
-    .put("offerTags", JSONArray())
-    .put("pricingPhases", JSONArray().put(phase(micros, "P1M", RECURRING)))
-
-  private fun trialOffer(): JSONObject = JSONObject()
-    .put("basePlanId", "monthly")
-    .put("offerId", "freeweek")
-    .put("offerIdToken", "trial-token")
-    .put("offerTags", JSONArray())
-    .put(
-      "pricingPhases",
-      JSONArray().put(phase(0, "P1W", FINITE)).put(phase(990_000, "P1M", RECURRING))
-    )
-
-  private fun phase(micros: Long, period: String, recurrence: Int): JSONObject = JSONObject()
-    .put("priceAmountMicros", micros)
-    .put("priceCurrencyCode", "EUR")
-    .put("formattedPrice", if (micros == 0L) "Free" else "€0.99")
-    .put("billingPeriod", period)
-    .put("recurrenceMode", recurrence)
-    .put("billingCycleCount", if (recurrence == FINITE) 1 else 0)
-
-  private companion object {
-    const val RECURRING = ProductDetails.RecurrenceMode.INFINITE_RECURRING
-    const val FINITE = ProductDetails.RecurrenceMode.FINITE_RECURRING
+    assertEquals(0L, SubscriptionOffers.firstChargeMicros(trial))
+    assertEquals(990_000L, SubscriptionOffers.renewalPhase(trial)!!.priceAmountMicros)
+    assertEquals(990_000L, SubscriptionOffers.firstChargeMicros(base))
   }
 }
