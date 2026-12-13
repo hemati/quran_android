@@ -10,17 +10,17 @@ jobs:
   comment:
     name: Comment on Pull Request
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # the PR number comes from GitHub's run metadata, not from the PR's own pr.txt artifact,
+    # so a PR cannot point the comment at another PR (the list is empty for fork PRs: skipped)
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.pull_requests[0].number }}
+    permissions:
+      actions: read
+      pull-requests: write
+    env:
+      PR: ${{ github.event.workflow_run.pull_requests[0].number }}
     steps:
-      - name: Download PR Number
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          run_id: ${{ github.event.workflow_run.id }}
-          workflow: build.yml
-          name: pr
-
       - name: Download Apk Diff Results
+        id: apk_diff
         uses: dawidd6/action-download-artifact@v28
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -30,14 +30,14 @@ jobs:
           if_no_artifact_found: warn
 
       - name: Comment with Apk Diff Results
-        if: hashFiles('apk_differences_summary.txt') != ''
+        if: steps.apk_diff.outputs.found_artifact == 'true'
         run: |
-          export PR=`cat pr.txt | head -1`
           gh pr -R ${{ github.repository }} comment $PR -F apk_differences_summary.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download Dependency Diff Results
+        id: dep_diff
         uses: dawidd6/action-download-artifact@v28
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -47,9 +47,9 @@ jobs:
           if_no_artifact_found: warn
 
       - name: Comment with Dependency Diff Results
+        if: steps.dep_diff.outputs.found_artifact == 'true'
         run: |
           if [ -s difference.txt ]; then
-            export PR=`cat pr.txt | head -1`
             gh pr -R ${{ github.repository }} comment $PR -F difference.txt
           fi
         env:
