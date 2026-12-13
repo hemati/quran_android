@@ -41,6 +41,21 @@ fun loadProperties(name: String) = Properties().apply {
 val keystoreProperties = loadProperties("keystore.properties")
 val localProperties = loadProperties("local.properties")
 
+// Rattil: the rewarded ad unit ID comes from admob.properties (gitignored, see
+// feature/gpt/build.gradle.kts). Packaging a release APK or bundle without it would ship Google's
+// test ad, so those tasks fail instead; debug builds and unit tests don't need the file.
+val hasRewardedAdUnitId =
+  loadProperties("admob.properties").getProperty("rewardedAdUnitId")?.isNotBlank() == true
+tasks.matching { (it.name.startsWith("package") || it.name.startsWith("bundle")) && it.name.endsWith("Release") }
+  .configureEach {
+    val adUnitIdPresent = hasRewardedAdUnitId
+    doFirst {
+      if (!adUnitIdPresent) {
+        throw GradleException("admob.properties with rewardedAdUnitId is missing (see admob.properties.example)")
+      }
+    }
+  }
+
 fun signingValue(key: String, legacyKey: String): String? =
   keystoreProperties.getProperty(key)?.takeIf { it.isNotBlank() }
     ?: localProperties.getProperty(legacyKey)?.takeIf { it.isNotBlank() }

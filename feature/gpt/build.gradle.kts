@@ -13,20 +13,13 @@ kotlin {
 
 // Rattil: ad unit IDs that stay out of this public repo (admob.properties in the project root,
 // gitignored, see admob.properties.example). The old rewarded ID from strings.xml was used by a
-// foreign client. Debug builds always get Google's test ad; assembling or bundling a release
-// without the file fails, so no release ships test ads.
+// foreign client. Debug builds always get Google's test ad; packaging a release without the file
+// fails (check in app/build.gradle.kts), so no release ships test ads.
 val admobProperties = Properties().apply {
     val file = isolated.rootProject.projectDirectory.file("admob.properties").asFile
     if (file.exists()) file.inputStream().use(::load)
 }
 val rewardedAdUnitId: String? = admobProperties.getProperty("rewardedAdUnitId")?.trim()?.takeIf { it.isNotEmpty() }
-val shipsRelease = gradle.startParameter.taskNames.any {
-    val task = it.lowercase()
-    task.contains("release") && (task.contains("assemble") || task.contains("bundle"))
-}
-if (rewardedAdUnitId == null && shipsRelease) {
-    throw GradleException("admob.properties with rewardedAdUnitId is missing (see admob.properties.example)")
-}
 // Google's sample rewarded unit: always serves test ads
 val testRewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
 

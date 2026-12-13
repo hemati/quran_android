@@ -65,7 +65,7 @@ class BillingHelperTest {
     val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
     val product = product(basePlan(990_000), trialOffer())
 
-    helper.launchBillingFlow(product, SubscriptionOffers.chooseOffer(product)!!, "chat_quota")
+    helper.rememberFlow(product, SubscriptionOffers.chooseOffer(product)!!, "chat_quota")
     val params = helper.purchaseCompletedParams("qurangpt_subscription")
 
     assertEquals("chat_quota", params.getString("source"))
@@ -82,7 +82,7 @@ class BillingHelperTest {
     val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
     val product = product(basePlan(990_000))
 
-    helper.launchBillingFlow(product, SubscriptionOffers.chooseOffer(product)!!, "menu_home")
+    helper.rememberFlow(product, SubscriptionOffers.chooseOffer(product)!!, "menu_home")
     val params = helper.purchaseCompletedParams("qurangpt_subscription")
 
     assertEquals("no", params.getString("trial"))
@@ -94,6 +94,19 @@ class BillingHelperTest {
     val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
 
     val params = helper.purchaseCompletedParams("qurangpt_subscription_yearly")
+
+    assertEquals("", params.getString("trial"))
+    assertFalse(params.containsKey(FirebaseAnalytics.Param.VALUE))
+  }
+
+  @Test
+  fun `a failed launch forgets the flow's offer and price`() {
+    // Robolectric has no Play Store: the launch fails like it does without a connection
+    val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
+    val product = product(basePlan(990_000), trialOffer())
+
+    helper.launchBillingFlow(product, SubscriptionOffers.chooseOffer(product)!!, "chat_quota")
+    val params = helper.purchaseCompletedParams("qurangpt_subscription")
 
     assertEquals("", params.getString("trial"))
     assertFalse(params.containsKey(FirebaseAnalytics.Param.VALUE))

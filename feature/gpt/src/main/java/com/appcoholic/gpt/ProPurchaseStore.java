@@ -15,7 +15,11 @@ import java.util.List;
  * users unlimited chats).
  */
 final class ProPurchaseStore {
-  private static final String PREFS = "AppUsagePref";
+  /**
+   * Its own file, left out of cloud backup and device transfer (res/xml/backup.xml,
+   * data_extraction.xml in the app): a restored installation gets its token from Play again.
+   */
+  private static final String PREFS = "pro_purchase";
   private static final String KEY_TOKEN = "proPurchaseToken";
 
   private ProPurchaseStore() {

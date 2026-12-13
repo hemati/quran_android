@@ -21,6 +21,11 @@ const RECHECK_MS = 6 * 60 * 60 * 1000; // a confirmed subscription is asked agai
 const NEGATIVE_RECHECK_MS = 60 * 60 * 1000; // a token that is not (or no longer) Pro after 1 h
 const MAX_TOKEN_LENGTH = 4096;
 const COLLECTION = "qurangptPro";
+// Play lookups a user may cause per day for tokens without a fresh stored answer: the lookup only
+// runs once the free cap is used up, and random tokens must not turn into unbounded API calls
+const MAX_CHECKS_PER_USER_PER_DAY = 5;
+const CHECKS_COLLECTION = "qurangptProChecks";
+const PLAY_TIMEOUT_MS = 5000; // the chat itself may need two OpenAI calls within the 60 s deadline
 
 /** The purchase token from the request, or null for anything that cannot be one. */
 function tokenOf(value) {
@@ -47,12 +52,30 @@ function cachedPro(record, now) {
   if (!record || typeof record.checkedAt !== "number") return undefined;
   const age = now - record.checkedAt;
   if (age < 0) return undefined;
-  if (record.proUntil > now) return age < RECHECK_MS ? true : undefined;
+  if (record.proUntil > 0) {
+    // a confirmed subscription; once its stored expiry passes it may have renewed: ask again
+    return record.proUntil > now && age < RECHECK_MS ? true : undefined;
+  }
   return age < NEGATIVE_RECHECK_MS ? false : undefined;
 }
 
 function tokenKey(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+/**
+ * The quota document a verified subscription uses once its user's free cap is spent: one per
+ * purchase, so a token shared between installations doesn't multiply the Pro allowance.
+ */
+function quotaKey(token) {
+  return `pro_${tokenKey(token)}`;
+}
+
+/** The next per-user lookup counter, or null when the user's lookups for today are used up. */
+function nextCheckCount(stored, day) {
+  const count = stored && stored.day === day ? stored.count || 0 : 0;
+  if (count >= MAX_CHECKS_PER_USER_PER_DAY) return null;
+  return {day, count: count + 1};
 }
 
 /** The subscription from the Play Developer API (purchases.subscriptionsv2.get). */
@@ -64,7 +87,7 @@ async function fetchSubscription(token) {
   const res = await client.request({
     url: `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE_NAME}` +
       `/purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`,
-    timeout: 10000,
+    timeout: PLAY_TIMEOUT_MS,
   });
   return res.data;
 }
@@ -75,11 +98,26 @@ function isUnknownToken(error) {
   return status === 400 || status === 404 || status === 410;
 }
 
+/** Counts one Play lookup for the user; false when today's lookups are used up. */
+async function allowCheck(db, uid, day) {
+  const ref = db.collection(CHECKS_COLLECTION).doc(uid);
+  let allowed = false;
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const next = nextCheckCount(snap.exists ? snap.data() : undefined, day);
+    if (next) {
+      tx.set(ref, next);
+      allowed = true;
+    }
+  });
+  return allowed;
+}
+
 /**
  * Whether the purchase token belongs to an active Pro subscription. Any failure of the check
  * counts as not Pro (the normal cap), so a broken check can't make chats unlimited.
  */
-async function isPro(token, {db, logger, now = Date.now(), fetch = fetchSubscription}) {
+async function isPro(token, {db, logger, uid, now = Date.now(), fetch = fetchSubscription}) {
   const ref = db.collection(COLLECTION).doc(tokenKey(token));
   try {
     const snap = await ref.get();
@@ -88,14 +126,24 @@ async function isPro(token, {db, logger, now = Date.now(), fetch = fetchSubscrip
   } catch (e) {
     logger.warn("pro cache read failed", {error: String(e)});
   }
+  try {
+    if (!(await allowCheck(db, uid, new Date(now).toISOString().slice(0, 10)))) {
+      logger.warn("pro checks used up for today", {uid});
+      return false;
+    }
+  } catch (e) {
+    logger.warn("pro check budget failed", {error: String(e)});
+    return false;
+  }
   let subscription;
   try {
     subscription = await fetch(token);
   } catch (e) {
     if (!isUnknownToken(e)) {
       // e.g. 401/403 while the service account has no access in the Play Console: not cached,
-      // so Pro works as soon as the access is granted
-      logger.error("pro check failed", {status: e && e.response && e.response.status, error: String(e)});
+      // so Pro works as soon as the access is granted. Status and code only: the error message
+      // can contain the request URL, and with it the purchase token.
+      logger.error("pro check failed", {status: e && e.response && e.response.status, code: e && e.code});
       return false;
     }
     subscription = undefined;
@@ -119,6 +167,8 @@ module.exports = {
   proUntil,
   cachedPro,
   tokenKey,
+  quotaKey,
+  nextCheckCount,
   isUnknownToken,
   isPro,
   PRO_PRODUCTS,

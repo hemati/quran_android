@@ -281,12 +281,18 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     consentInformation.requestConsentInfoUpdate(
         hostActivity,
         params,
-        // a form error doesn't block: canRequestAds() decides in loadRewardedAd()
-        () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(hostActivity,
-            formError -> loadRewardedAd()),
+        // the user may have got the questions (timeout) or left meanwhile: then no consent form
+        // over the chat and no ad for a closed paywall. A form error doesn't block: canRequestAds()
+        // decides in loadRewardedAd().
+        () -> {
+          if (!waitingForRewarded) return;
+          UserMessagingPlatform.loadAndShowConsentFormIfRequired(hostActivity, formError -> {
+            if (waitingForRewarded) loadRewardedAd();
+          });
+        },
         requestError -> {
           Log.w("UMP", "Consent request failed: " + requestError.getMessage());
-          loadRewardedAd();
+          if (waitingForRewarded) loadRewardedAd();
         });
   }
 

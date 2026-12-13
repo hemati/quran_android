@@ -195,26 +195,33 @@ public class BillingHelper {
         completedPurchases.incrementAndGet();
       }
       ProPurchaseStore.saveFromUpdate(appContext, purchases);
+      boolean completed = false;
       for (Purchase purchase : purchases) {
         if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
           firebaseAnalytics.logEvent("purchase_completed", purchaseCompletedParams(productIdOf(purchase)));
+          completed = true;
         } else {
           logPurchaseEvent("purchase_pending", productIdOf(purchase), null);
         }
       }
+      // a pending purchase keeps the flow's offer and price for when it completes
+      if (completed) clearFlowAttribution();
       notifyListener(l -> l.onPurchasesUpdated(purchases));
     } else if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
       Log.d(TAG, "Purchase canceled by user");
       logPurchaseEvent("purchase_cancelled", purchaseProductId, null);
+      clearFlowAttribution();
       // not an error: the user closed the Play sheet, the paywall stays open
     } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
       // the subscription exists already (e.g. bought on another device): restore it
       logPurchaseEvent("purchase_failed", purchaseProductId, "already_owned");
+      clearFlowAttribution();
       queryPurchases();
     } else {
       String errorMsg = "Purchase failed: " + billingResult.getDebugMessage();
       Log.e(TAG, errorMsg);
       logPurchaseEvent("purchase_failed", purchaseProductId, "code_" + code);
+      clearFlowAttribution();
       notifyListener(l -> l.onPurchaseError(errorMsg));
     }
   }
@@ -245,6 +252,7 @@ public class BillingHelper {
     Bundle params = new Bundle();
     params.putString("source", purchaseSource);
     params.putString("product_id", productId != null ? productId : "");
+    fromThisFlow = fromThisFlow && !purchaseOfferType.isEmpty();
     params.putString("offer", fromThisFlow ? purchaseOfferType : "");
     params.putString("trial", fromThisFlow ? ("trial".equals(purchaseOfferType) ? "yes" : "no") : "");
     if (fromThisFlow && !purchaseCurrency.isEmpty()) {
@@ -253,6 +261,18 @@ public class BillingHelper {
       params.putDouble(FirebaseAnalytics.Param.PRICE, purchasePriceMicros / 1_000_000.0);
     }
     return params;
+  }
+
+  /**
+   * Forgets the ended flow's offer and prices, so a later purchase update from outside a flow
+   * (e.g. bought on another device) isn't reported with them. Source and SKU stay for the
+   * funnel events, as before.
+   */
+  private void clearFlowAttribution() {
+    purchaseOfferType = "";
+    purchaseChargedMicros = 0L;
+    purchasePriceMicros = 0L;
+    purchaseCurrency = "";
   }
 
   private void logPurchaseEvent(String event, String productId, String reason) {
@@ -326,18 +346,26 @@ public class BillingHelper {
     });
   }
 
-  public void launchBillingFlow(ProductDetails productDetails,
-      ProductDetails.SubscriptionOfferDetails offer, String source) {
-    String offerType = SubscriptionOffers.freeTrialPeriod(offer) != null ? "trial" : "base";
+  /** Remembers the flow's source, SKU, offer and prices for the purchase events. */
+  @VisibleForTesting
+  void rememberFlow(ProductDetails productDetails, ProductDetails.SubscriptionOfferDetails offer,
+      String source) {
     purchaseSource = source;
     purchaseProductId = productDetails.getProductId();
-    purchaseOfferType = offerType;
+    purchaseOfferType = SubscriptionOffers.freeTrialPeriod(offer) != null ? "trial" : "base";
     ProductDetails.PricingPhase renewal = SubscriptionOffers.renewalPhase(offer);
     purchasePriceMicros = renewal != null ? renewal.getPriceAmountMicros() : 0L;
     purchaseCurrency = renewal != null ? renewal.getPriceCurrencyCode() : "";
     purchaseChargedMicros = SubscriptionOffers.firstChargeMicros(offer);
+  }
+
+  public void launchBillingFlow(ProductDetails productDetails,
+      ProductDetails.SubscriptionOfferDetails offer, String source) {
+    rememberFlow(productDetails, offer, source);
+    String offerType = purchaseOfferType;
     if (activity == null || activity.isFinishing()) {
       logPurchaseEvent("purchase_failed", purchaseProductId, "no_activity");
+      clearFlowAttribution();
       notifyListener(l -> l.onPurchaseError("Purchase could not be started"));
       return;
     }
@@ -364,6 +392,7 @@ public class BillingHelper {
     if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
       Log.e(TAG, "Error launching billing flow: " + result.getDebugMessage());
       logPurchaseEvent("purchase_failed", purchaseProductId, "launch_" + result.getResponseCode());
+      clearFlowAttribution();
       notifyListener(l -> l.onPurchaseError(result.getDebugMessage()));
     }
   }
