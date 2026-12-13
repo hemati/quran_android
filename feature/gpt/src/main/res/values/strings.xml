@@ -45,7 +45,6 @@
   <string name="trial_conditions">• Cancel anytime\n• No charges during free trial\n• Exclusive features during trial</string>
   <string name="message_input_hint">Type your message</string>
   <string name="admob_banner_id" translatable="false">ca-app-pub-8655759847032068/7379234820</string>
-  <string name="admob_rewarded_id" translatable="false">ca-app-pub-8655759847032068/3445692813</string>
   <string name="or_label">or</string>
   <string name="chatview_message_too_long">Your message is too long. Please shorten it and try again.</string>
   <string name="chatview_context_too_long_title">Chat too long</string>

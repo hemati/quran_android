@@ -1,0 +1,6 @@
+# Copy to admob.properties (gitignored). Ad unit IDs that must not be in this public repo:
+# a foreign client used the rewarded ID that was in strings.xml.
+# Without the file, builds use Google's test ads; a release build without it fails.
+
+# AdMob > Apps > Rattil > Anzeigenblöcke > chat_reset_rewarded
+rewardedAdUnitId=ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN
