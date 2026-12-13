@@ -5,6 +5,9 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,7 +21,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatButton;
 import android.content.Context;
-import android.content.ContextWrapper;
 
 import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
@@ -77,14 +79,28 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
 
   private OnSubscriptionStatusChangedListener subscriptionStatusChangedListener;
 
+  /**
+   * The rewarded video is loaded when the paywall opens, so a tap shows it at once (it used to be
+   * requested only on the tap, with a spinner). Without a video after REWARDED_WAIT_MS, or when
+   * none can be loaded or shown, the user gets the questions anyway instead of an error.
+   */
+  private static final long REWARDED_WAIT_MS = 5_000L;
+  /** Rewarded ads expire after an hour; an older one is loaded again. */
+  private static final long REWARDED_MAX_AGE_MS = 50 * 60 * 1000L;
+
+  private final Handler handler = new Handler(Looper.getMainLooper());
+  private final Runnable rewardedWaitOver = () -> grantReward("timeout");
+
   private RewardedAd rewardedAd;
+  private long rewardedLoadedAt;
+  private boolean rewardedLoading;
+  /** The user tapped the button and waits for the video. */
+  private boolean waitingForRewarded;
   private String rewardedAdUnitId;
 
   private AppCompatButton upgradeButton;
   private AppCompatButton watchAdButton;
   private ProgressBar watchAdProgress;
-  private int rewardedAdFailCount = 0;
-  private static final int MAX_REWARDED_FAIL_RETRIES = 3;
 
   public interface OnSubscriptionStatusChangedListener {
     void onSubscriptionStatusChanged(boolean subscribed);
@@ -183,15 +199,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
 
     updateRewardedVisibility();
 
-    watchAdButton.setOnClickListener(v -> {
-      logEvent("rewarded_requested", null);
-      watchAdButton.setEnabled(false);
-      watchAdButton.setVisibility(View.GONE);
-      if (watchAdProgress != null) {
-        watchAdProgress.setVisibility(View.VISIBLE);
-      }
-      requestConsentThenLoadRewarded();
-    });
+    watchAdButton.setOnClickListener(v -> onWatchAdTapped());
 
     updateOfferUI();
   }
@@ -201,12 +209,16 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
    * paywalls opened from a menu: there the user came for Pro, not for more chat questions.
    */
   private void updateRewardedVisibility() {
-    boolean offersReward = SOURCE_CHAT_QUOTA.equals(source) || SOURCE_ONBOARDING.equals(source);
-    if (offersReward && !hasReachedDailyRewardedLimit()) return;
+    if (offersReward()) return;
     View rewardedSection = findViewById(R.id.rewarded_section);
     if (rewardedSection != null) rewardedSection.setVisibility(View.GONE);
     View orDivider = findViewById(R.id.or_divider);
     if (orDivider != null) orDivider.setVisibility(View.GONE);
+  }
+
+  private boolean offersReward() {
+    return (SOURCE_CHAT_QUOTA.equals(source) || SOURCE_ONBOARDING.equals(source))
+        && !hasReachedDailyRewardedLimit();
   }
 
   private String selectedProductId() {
@@ -224,50 +236,84 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     firebaseAnalytics.logEvent(name, params);
   }
 
-  private void requestConsentThenLoadRewarded() {
-    final Activity activity = getActivityFromContext(getContext());
-    if (activity == null) {
-      Log.w("SubscriptionDialog", "No activity available for consent flow; cannot load ad.");
-      resetWatchAdUi();
+  private void onWatchAdTapped() {
+    logEvent("rewarded_requested", null);
+    watchAdButton.setEnabled(false);
+    watchAdButton.setVisibility(View.GONE);
+    if (watchAdProgress != null) {
+      watchAdProgress.setVisibility(View.VISIBLE);
+    }
+    if (hasFreshRewardedAd()) {
+      showRewardedAd();
       return;
     }
+    waitingForRewarded = true;
+    handler.removeCallbacks(rewardedWaitOver);
+    handler.postDelayed(rewardedWaitOver, REWARDED_WAIT_MS);
+    if (!rewardedLoading) {
+      // the tap may also bring up the consent form, if the user never answered it
+      requestConsentThenLoadRewarded();
+    }
+  }
 
-    // (b) Request-Parameter
+  private boolean hasFreshRewardedAd() {
+    return rewardedAd != null
+        && SystemClock.elapsedRealtime() - rewardedLoadedAt < REWARDED_MAX_AGE_MS;
+  }
+
+  /** Loads the video in the background when the paywall opens; never asks for consent itself. */
+  private void preloadRewarded() {
+    if (!offersReward() || hasFreshRewardedAd() || rewardedLoading || !canRequestAds()) {
+      return;
+    }
+    loadRewardedAd();
+  }
+
+  private void requestConsentThenLoadRewarded() {
+    if (hostActivity.isFinishing()) {
+      grantReward("no_activity");
+      return;
+    }
     ConsentRequestParameters params = new ConsentRequestParameters.Builder()
         .setTagForUnderAgeOfConsent(false)
         .build();
-
-    // (c) Info abrufen
-    ConsentInformation consentInformation = UserMessagingPlatform.getConsentInformation(activity);
-    consentInformation
-        .requestConsentInfoUpdate(
-            activity,
-            params,
-            () -> {
-              // (d) Falls nötig, Consent-Form automatisch laden & zeigen
-              UserMessagingPlatform.loadAndShowConsentFormIfRequired(
-                  activity,
-                  formError -> {
-                    // formError != null ist kein Blocker; Ads dürfen (non-personalized) geladen werden
-                    loadRewardedAd();
-                  }
-              );
-            },
-            requestError -> {
-              // Fallback: bei Fehler unpersonalisiert laden
-              Log.w("UMP", "Consent request failed: " + requestError.getMessage());
-              loadRewardedAd();
-            }
-        );
+    ConsentInformation consentInformation = UserMessagingPlatform.getConsentInformation(hostActivity);
+    consentInformation.requestConsentInfoUpdate(
+        hostActivity,
+        params,
+        // the user may have got the questions (timeout) or left meanwhile: then no consent form
+        // over the chat and no ad for a closed paywall. A form error doesn't block: canRequestAds()
+        // decides in loadRewardedAd().
+        () -> {
+          if (!waitingForRewarded) return;
+          if (consentInformation.getConsentStatus() != ConsentInformation.ConsentStatus.REQUIRED) {
+            loadRewardedAd();
+            return;
+          }
+          // the 5 s keep running while the form loads; reading it is not waiting for an ad, so they
+          // pause while it is shown and start again after it
+          UserMessagingPlatform.loadConsentForm(hostActivity,
+              form -> {
+                if (!waitingForRewarded) return;
+                handler.removeCallbacks(rewardedWaitOver);
+                form.show(hostActivity, formError -> {
+                  if (!waitingForRewarded) return;
+                  handler.postDelayed(rewardedWaitOver, REWARDED_WAIT_MS);
+                  loadRewardedAd();
+                });
+              },
+              loadError -> {
+                if (waitingForRewarded) loadRewardedAd();
+              });
+        },
+        requestError -> {
+          Log.w("UMP", "Consent request failed: " + requestError.getMessage());
+          if (waitingForRewarded) loadRewardedAd();
+        });
   }
 
-
   private boolean canRequestAds() {
-    final Activity activity = getActivityFromContext(getContext());
-    if (activity == null) {
-      return false;
-    }
-    return UserMessagingPlatform.getConsentInformation(activity).canRequestAds();
+    return UserMessagingPlatform.getConsentInformation(hostActivity).canRequestAds();
   }
 
   private void logRewardedFailure(String stage, int code) {
@@ -281,72 +327,87 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     if (!canRequestAds()) {
       Log.w("SubscriptionDialog", "Skipping rewarded ad request: UMP consent not available yet.");
       logRewardedFailure("no_consent", 0);
-      Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
-      resetWatchAdUi();
+      if (waitingForRewarded) grantReward("no_consent");
       return;
     }
-    AdRequest adRequest = new AdRequest.Builder().build();
-    RewardedAd.load(getContext(), rewardedAdUnitId, adRequest, new RewardedAdLoadCallback() {
-      @Override
-      public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-        rewardedAd = null;
-        rewardedAdFailCount++;
-        logRewardedFailure("load", loadAdError.getCode());
-        Log.e("SubscriptionDialog", "Ad failed to load (attempt " + rewardedAdFailCount + "): " + loadAdError.getMessage());
-        if (rewardedAdFailCount >= MAX_REWARDED_FAIL_RETRIES) {
-          Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
-          // Hide button permanently for this session after 3 failures
-          if (watchAdButton != null) watchAdButton.setVisibility(View.GONE);
-          if (watchAdProgress != null) watchAdProgress.setVisibility(View.GONE);
-        } else {
-          Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
-          resetWatchAdUi();
-        }
-      }
+    if (rewardedLoading) {
+      return;
+    }
+    rewardedLoading = true;
+    RewardedAd.load(hostActivity, rewardedAdUnitId, new AdRequest.Builder().build(),
+        new RewardedAdLoadCallback() {
+          @Override
+          public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
+            rewardedLoading = false;
+            rewardedAd = null;
+            logRewardedFailure("load", loadAdError.getCode());
+            Log.e("SubscriptionDialog", "Rewarded ad failed to load: " + loadAdError.getMessage());
+            if (waitingForRewarded) grantReward("load_failed");
+          }
 
-      @Override
-      public void onAdLoaded(@NonNull RewardedAd ad) {
-        rewardedAd = ad;
-        showRewardedAd();
-      }
-    });
+          @Override
+          public void onAdLoaded(@NonNull RewardedAd ad) {
+            rewardedLoading = false;
+            rewardedAd = ad;
+            rewardedLoadedAt = SystemClock.elapsedRealtime();
+            if (waitingForRewarded && isShowing()) {
+              showRewardedAd();
+            }
+          }
+        });
   }
 
   private void showRewardedAd() {
-    final Activity activity = getActivityFromContext(getContext());
-    if (activity == null || rewardedAd == null) {
-      Log.d("SubscriptionDialog", "Unable to show rewarded ad - missing activity or ad not ready.");
-      Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
-      resetWatchAdUi();
+    waitingForRewarded = false;
+    handler.removeCallbacks(rewardedWaitOver);
+    RewardedAd ad = rewardedAd;
+    // one ad shows once: the next paywall loads a new one
+    rewardedAd = null;
+    if (ad == null || hostActivity.isFinishing()) {
+      grantReward("not_ready");
       return;
     }
-
-    rewardedAd.setFullScreenContentCallback(new FullScreenContentCallback() {
+    ad.setFullScreenContentCallback(new FullScreenContentCallback() {
       @Override
       public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
-        rewardedAd = null;
         logRewardedFailure("show", adError.getCode());
-        Log.e("SubscriptionDialog", "Ad failed to show: " + adError.getMessage());
-        Toast.makeText(getContext(), R.string.ad_not_available, Toast.LENGTH_SHORT).show();
-        resetWatchAdUi();
+        Log.e("SubscriptionDialog", "Rewarded ad failed to show: " + adError.getMessage());
+        grantReward("show_failed");
       }
 
       @Override
       public void onAdDismissedFullScreenContent() {
-        rewardedAd = null;
+        // closed before the reward: the paywall stays as it was
         resetWatchAdUi();
       }
     });
+    ad.show(hostActivity, rewardItem -> grantReward(null));
+  }
 
-    rewardedAd.show(activity, rewardItem -> {
-      // the quota lives in the default preferences, so the reward works from every paywall
-      // (from the onboarding paywall it used to reset nothing)
-      new MessageQuotaManager(activity, 0).resetQuota();
-      markAdWatchedToday();
+  /**
+   * Resets the chat quota. fallbackReason is null when the video was watched; otherwise the user
+   * gets the questions without one (no video in time, none available, consent missing), which
+   * still counts towards the daily rewarded limit.
+   */
+  private void grantReward(@Nullable String fallbackReason) {
+    waitingForRewarded = false;
+    handler.removeCallbacks(rewardedWaitOver);
+    if (fallbackReason != null && !isShowing()) {
+      return; // the paywall was closed while waiting: nothing was promised any more
+    }
+    // the quota lives in the default preferences, so the reward works from every paywall
+    new MessageQuotaManager(hostActivity, 0).resetQuota();
+    markAdWatchedToday();
+    if (fallbackReason == null) {
       logEvent("rewarded_earned", null);
-      dismiss();
-      Toast.makeText(activity, "Limit reset! You can now send more messages.", Toast.LENGTH_SHORT).show();
-    });
+    } else {
+      Bundle params = new Bundle();
+      params.putString("reason", fallbackReason);
+      logEvent("rewarded_fallback", params);
+    }
+    resetWatchAdUi();
+    if (isShowing()) dismiss();
+    Toast.makeText(hostActivity, "Limit reset! You can now send more messages.", Toast.LENGTH_SHORT).show();
   }
 
   private void resetWatchAdUi() {
@@ -379,16 +440,6 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
         .putString("last_rewarded_date", today)
         .putInt("rewarded_count_today", count + 1)
         .apply();
-  }
-
-  private Activity getActivityFromContext(Context context) {
-    while (context instanceof ContextWrapper) {
-      if (context instanceof Activity) {
-        return (Activity) context;
-      }
-      context = ((ContextWrapper) context).getBaseContext();
-    }
-    return null;
   }
 
   @Override
@@ -440,8 +491,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
     // something may have registered with billing since show() (e.g. a reader opened under the
     // onboarding paywall): take it back, so the Play sheet opens on this paywall's activity
     billingHelper = BillingHelper.getInstance(hostActivity, this);
-    billingHelper.launchBillingFlow(productDetails, offer.getOfferToken(), source,
-        SubscriptionOffers.freeTrialPeriod(offer) != null ? "trial" : "base");
+    billingHelper.launchBillingFlow(productDetails, offer, source);
   }
 
   /** Prices, savings badge, buy-button text and trial terms from the offers Play returned. */
@@ -481,10 +531,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
   }
 
   private static boolean isProPurchase(Purchase purchase) {
-    // pending purchases (e.g. cash payments) must not unlock pro until they complete
-    return purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED
-        && (purchase.getProducts().contains(MONTHLY_PRODUCT_ID)
-            || purchase.getProducts().contains(YEARLY_PRODUCT_ID));
+    return ProPurchaseStore.isProPurchase(purchase);
   }
 
   private boolean hasActivePro(List<Purchase> purchases) {
@@ -558,6 +605,7 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
       super.show();
       // the chat reuses this dialog: the rewards may have been used up since it was created
       updateRewardedVisibility();
+      preloadRewarded();
       ProductDetails selected = productDetailsById.get(selectedProductId());
       ProductDetails.SubscriptionOfferDetails offer =
           selected != null ? SubscriptionOffers.chooseOffer(selected) : null;
@@ -573,6 +621,9 @@ public class SubscriptionDialog extends Dialog implements BillingHelper.BillingU
 
   @Override
   public void dismiss() {
+    waitingForRewarded = false;
+    handler.removeCallbacks(rewardedWaitOver);
+    resetWatchAdUi();
     super.dismiss();
   }
 }

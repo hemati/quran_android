@@ -5,6 +5,7 @@ import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
@@ -60,9 +61,11 @@ public final class QuranGptBackend {
   /**
    * Asks QuranGPT; completes with the answer text, or exceptionally. The backend keeps each
    * exchange under the installation ID (the same one the app files its chat copy under) and the
-   * app version, so answers can be checked later.
+   * app version, so answers can be checked later. A Pro user's purchase token lets the backend
+   * check the subscription with Google Play and lift the free users' daily cap.
    */
-  static CompletableFuture<String> ask(List<ChatMessage> history, String installId, String appVersion) {
+  static CompletableFuture<String> ask(List<ChatMessage> history, String installId, String appVersion,
+      @Nullable String purchaseToken) {
     CompletableFuture<String> result = new CompletableFuture<>();
     signedIn().addOnCompleteListener(auth -> {
       if (!auth.isSuccessful()) {
@@ -76,6 +79,9 @@ public final class QuranGptBackend {
       data.put("lang", Locale.getDefault().getLanguage());
       data.put("installId", installId);
       data.put("appVersion", appVersion);
+      if (purchaseToken != null) {
+        data.put("purchaseToken", purchaseToken);
+      }
       FirebaseFunctions.getInstance(REGION)
           .getHttpsCallable(FUNCTION)
           .withTimeout(70, TimeUnit.SECONDS)

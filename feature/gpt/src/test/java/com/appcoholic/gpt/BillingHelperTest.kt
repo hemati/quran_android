@@ -3,6 +3,11 @@ package com.appcoholic.gpt
 import android.app.Activity
 import com.android.billingclient.api.Purchase
 import org.junit.After
+import com.appcoholic.gpt.TestBilling.basePlan
+import com.appcoholic.gpt.TestBilling.product
+import com.appcoholic.gpt.TestBilling.trialOffer
+import com.google.firebase.analytics.FirebaseAnalytics
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +58,58 @@ class BillingHelperTest {
     helper.queryPurchases()
 
     assertTrue(helper.hasBillingClient())
+  }
+
+  @Test
+  fun `a completed trial purchase reports source, SKU, trial and the renewing price`() {
+    val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
+    val product = product(basePlan(990_000), trialOffer())
+
+    helper.rememberFlow(product, SubscriptionOffers.chooseOffer(product)!!, "chat_quota")
+    val params = helper.purchaseCompletedParams("qurangpt_subscription")
+
+    assertEquals("chat_quota", params.getString("source"))
+    assertEquals("qurangpt_subscription", params.getString("product_id"))
+    assertEquals("trial", params.getString("offer"))
+    assertEquals("yes", params.getString("trial"))
+    assertEquals(0.0, params.getDouble(FirebaseAnalytics.Param.VALUE), 0.0)
+    assertEquals(0.99, params.getDouble(FirebaseAnalytics.Param.PRICE), 1e-9)
+    assertEquals("EUR", params.getString(FirebaseAnalytics.Param.CURRENCY))
+  }
+
+  @Test
+  fun `a completed base-plan purchase reports what it charged`() {
+    val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
+    val product = product(basePlan(990_000))
+
+    helper.rememberFlow(product, SubscriptionOffers.chooseOffer(product)!!, "menu_home")
+    val params = helper.purchaseCompletedParams("qurangpt_subscription")
+
+    assertEquals("no", params.getString("trial"))
+    assertEquals(0.99, params.getDouble(FirebaseAnalytics.Param.VALUE), 1e-9)
+  }
+
+  @Test
+  fun `a purchase from outside this app's flow has no offer or price`() {
+    val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
+
+    val params = helper.purchaseCompletedParams("qurangpt_subscription_yearly")
+
+    assertEquals("", params.getString("trial"))
+    assertFalse(params.containsKey(FirebaseAnalytics.Param.VALUE))
+  }
+
+  @Test
+  fun `a failed launch forgets the flow's offer and price`() {
+    // Robolectric has no Play Store: the launch fails like it does without a connection
+    val helper = BillingHelper.getInstance(newActivity(), NoOpListener)
+    val product = product(basePlan(990_000), trialOffer())
+
+    helper.launchBillingFlow(product, SubscriptionOffers.chooseOffer(product)!!, "chat_quota")
+    val params = helper.purchaseCompletedParams("qurangpt_subscription")
+
+    assertEquals("", params.getString("trial"))
+    assertFalse(params.containsKey(FirebaseAnalytics.Param.VALUE))
   }
 
   private fun newActivity(): Activity =

@@ -44,6 +44,11 @@ public class BillingHelper {
   /** Where the running purchase flow was started from (paywall source), for the funnel events. */
   private String purchaseSource = "unknown";
   private String purchaseProductId = "";
+  /** The running purchase flow's offer ("trial" or "base") and prices, for purchase_completed. */
+  private String purchaseOfferType = "";
+  private long purchaseChargedMicros;
+  private long purchasePriceMicros;
+  private String purchaseCurrency = "";
 
   private static final long[] ACK_RETRY_DELAYS_MS = {5_000L, 30_000L, 120_000L};
   /**
@@ -189,23 +194,35 @@ public class BillingHelper {
       if (containsPurchased(purchases)) {
         completedPurchases.incrementAndGet();
       }
+      ProPurchaseStore.saveFromUpdate(appContext, purchases);
+      boolean completed = false;
       for (Purchase purchase : purchases) {
-        logPurchaseEvent(purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED
-            ? "purchase_completed" : "purchase_pending", productIdOf(purchase), null);
+        if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+          firebaseAnalytics.logEvent("purchase_completed", purchaseCompletedParams(productIdOf(purchase)));
+          // e.g. an older pending purchase of the other plan completing during this flow
+          completed |= productIdOf(purchase).equals(purchaseProductId);
+        } else {
+          logPurchaseEvent("purchase_pending", productIdOf(purchase), null);
+        }
       }
+      // a pending purchase keeps the flow's offer and price for when it completes
+      if (completed) clearFlowAttribution();
       notifyListener(l -> l.onPurchasesUpdated(purchases));
     } else if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
       Log.d(TAG, "Purchase canceled by user");
       logPurchaseEvent("purchase_cancelled", purchaseProductId, null);
+      clearFlowAttribution();
       // not an error: the user closed the Play sheet, the paywall stays open
     } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
       // the subscription exists already (e.g. bought on another device): restore it
       logPurchaseEvent("purchase_failed", purchaseProductId, "already_owned");
+      clearFlowAttribution();
       queryPurchases();
     } else {
       String errorMsg = "Purchase failed: " + billingResult.getDebugMessage();
       Log.e(TAG, errorMsg);
       logPurchaseEvent("purchase_failed", purchaseProductId, "code_" + code);
+      clearFlowAttribution();
       notifyListener(l -> l.onPurchaseError(errorMsg));
     }
   }
@@ -222,6 +239,42 @@ public class BillingHelper {
   private static String productIdOf(Purchase purchase) {
     List<String> products = purchase.getProducts();
     return products.isEmpty() ? "" : products.get(0);
+  }
+
+  /**
+   * The completed purchase with paywall source, SKU, offer and price. Offer, `trial` and prices
+   * are the terms of the offer the paywall launched: `value`/`currency` what it charges now (0 with
+   * a free trial), `price` the renewing price. Play reports neither in the purchase, so if it sold
+   * different terms (rare: trial eligibility changed in between), these are the offered ones. A
+   * purchase completing outside a flow (e.g. bought on another device) has them empty.
+   */
+  @VisibleForTesting
+  Bundle purchaseCompletedParams(String productId) {
+    boolean fromThisFlow = productId != null && productId.equals(purchaseProductId);
+    Bundle params = new Bundle();
+    params.putString("source", purchaseSource);
+    params.putString("product_id", productId != null ? productId : "");
+    fromThisFlow = fromThisFlow && !purchaseOfferType.isEmpty();
+    params.putString("offer", fromThisFlow ? purchaseOfferType : "");
+    params.putString("trial", fromThisFlow ? ("trial".equals(purchaseOfferType) ? "yes" : "no") : "");
+    if (fromThisFlow && !purchaseCurrency.isEmpty()) {
+      params.putDouble(FirebaseAnalytics.Param.VALUE, purchaseChargedMicros / 1_000_000.0);
+      params.putString(FirebaseAnalytics.Param.CURRENCY, purchaseCurrency);
+      params.putDouble(FirebaseAnalytics.Param.PRICE, purchasePriceMicros / 1_000_000.0);
+    }
+    return params;
+  }
+
+  /**
+   * Forgets the ended flow's offer and prices, so a later purchase update from outside a flow
+   * (e.g. bought on another device) isn't reported with them. Source and SKU stay for the
+   * funnel events, as before.
+   */
+  private void clearFlowAttribution() {
+    purchaseOfferType = "";
+    purchaseChargedMicros = 0L;
+    purchasePriceMicros = 0L;
+    purchaseCurrency = "";
   }
 
   private void logPurchaseEvent(String event, String productId, String reason) {
@@ -249,11 +302,13 @@ public class BillingHelper {
             .build(),
         (billingResult, purchases) -> {
           if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-            if (purchasesAtStart != completedPurchases.get() && !containsPurchased(purchases)) {
-              // out of date: a purchase completed while this query ran
+            if (purchasesAtStart != completedPurchases.get()) {
+              // out of date: a purchase completed while this query ran. Even with a subscription
+              // in it, it may hold the old plan's token in place of the one just bought.
               queryPurchases();
               return;
             }
+            ProPurchaseStore.saveFromQuery(appContext, purchases);
             notifyListener(l -> l.onPurchasesQueried(purchases));
           } else {
             Log.e(TAG, "Error querying purchases: " + billingResult.getDebugMessage());
@@ -294,12 +349,26 @@ public class BillingHelper {
     });
   }
 
-  public void launchBillingFlow(ProductDetails productDetails, String offerToken, String source,
-      String offerType) {
+  /** Remembers the flow's source, SKU, offer and prices for the purchase events. */
+  @VisibleForTesting
+  void rememberFlow(ProductDetails productDetails, ProductDetails.SubscriptionOfferDetails offer,
+      String source) {
     purchaseSource = source;
     purchaseProductId = productDetails.getProductId();
+    purchaseOfferType = SubscriptionOffers.freeTrialPeriod(offer) != null ? "trial" : "base";
+    ProductDetails.PricingPhase renewal = SubscriptionOffers.renewalPhase(offer);
+    purchasePriceMicros = renewal != null ? renewal.getPriceAmountMicros() : 0L;
+    purchaseCurrency = renewal != null ? renewal.getPriceCurrencyCode() : "";
+    purchaseChargedMicros = SubscriptionOffers.firstChargeMicros(offer);
+  }
+
+  public void launchBillingFlow(ProductDetails productDetails,
+      ProductDetails.SubscriptionOfferDetails offer, String source) {
+    rememberFlow(productDetails, offer, source);
+    String offerType = purchaseOfferType;
     if (activity == null || activity.isFinishing()) {
       logPurchaseEvent("purchase_failed", purchaseProductId, "no_activity");
+      clearFlowAttribution();
       notifyListener(l -> l.onPurchaseError("Purchase could not be started"));
       return;
     }
@@ -307,13 +376,14 @@ public class BillingHelper {
     params.putString("source", source);
     params.putString("product_id", purchaseProductId);
     params.putString("offer", offerType);
+    params.putString("trial", "trial".equals(offerType) ? "yes" : "no");
     firebaseAnalytics.logEvent("purchase_started", params);
 
     List<BillingFlowParams.ProductDetailsParams> productDetailsParamsList = new ArrayList<>();
     productDetailsParamsList.add(
         BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(productDetails)
-            .setOfferToken(offerToken)
+            .setOfferToken(offer.getOfferToken())
             .build()
     );
 
@@ -325,6 +395,7 @@ public class BillingHelper {
     if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
       Log.e(TAG, "Error launching billing flow: " + result.getDebugMessage());
       logPurchaseEvent("purchase_failed", purchaseProductId, "launch_" + result.getResponseCode());
+      clearFlowAttribution();
       notifyListener(l -> l.onPurchaseError(result.getDebugMessage()));
     }
   }
