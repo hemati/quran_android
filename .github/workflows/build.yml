@@ -64,8 +64,11 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           workflow: post_merge.yml
           name: latest-apk
+          # no successful post_merge run yet (e.g. right after CI was fixed): skip the diff
+          if_no_artifact_found: warn
 
       - name: Run Apk Diff
+        if: hashFiles('app-madani-debug.apk') != ''
         run: |
           gh release download -p '*.jar' -R jakewharton/diffuse 0.1.0
           java -jar diffuse-0.1.0-binary.jar diff app-madani-debug.apk app/build/outputs/apk/madani/debug/app-madani-debug.apk > apk_differences.txt
@@ -75,7 +78,7 @@ jobs:
 
       - name: Upload Apk Diff Results
         uses: actions/upload-artifact@v7
-        if: success()
+        if: success() && hashFiles('apk_differences_summary.txt') != ''
         with:
           name: apk_differences
           path: apk_differences_summary.txt
@@ -90,8 +93,10 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           workflow: post_merge.yml
           name: dependencies
+          if_no_artifact_found: warn
 
       - name: Download and run dependency-diff-tldr
+        if: hashFiles('dependencies.txt') != ''
         run: |
           gh release download -p '*.jar' -R careem/dependency-diff-tldr v0.0.2
           echo "Running Dependency Diff"
@@ -101,7 +106,7 @@ jobs:
 
       - name: Upload Dependency Diff Results
         uses: actions/upload-artifact@v7
-        if: success()
+        if: success() && hashFiles('difference.txt') != ''
         with:
           name: dependency_differences
           path: difference.txt

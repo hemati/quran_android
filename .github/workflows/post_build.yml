@@ -27,11 +27,13 @@ jobs:
           run_id: ${{ github.event.workflow_run.id }}
           workflow: build.yml
           name: apk_differences
+          if_no_artifact_found: warn
 
       - name: Comment with Apk Diff Results
+        if: hashFiles('apk_differences_summary.txt') != ''
         run: |
           export PR=`cat pr.txt | head -1`
-          gh pr -R quran/quran_android comment $PR -F apk_differences_summary.txt
+          gh pr -R ${{ github.repository }} comment $PR -F apk_differences_summary.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -42,12 +44,13 @@ jobs:
           run_id: ${{ github.event.workflow_run.id }}
           workflow: build.yml
           name: dependency_differences
+          if_no_artifact_found: warn
 
       - name: Comment with Dependency Diff Results
         run: |
           if [ -s difference.txt ]; then
             export PR=`cat pr.txt | head -1`
-            gh pr -R quran/quran_android comment $PR -F difference.txt
+            gh pr -R ${{ github.repository }} comment $PR -F difference.txt
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
