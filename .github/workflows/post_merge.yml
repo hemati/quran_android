@@ -23,6 +23,9 @@ jobs:
           distribution: zulu
           java-version-file: .github/workflows/.java-version
 
+      - name: Use placeholder google-services.json
+        run: '[ -f app/google-services.json ] || cp .github/ci/google-services.json app/google-services.json'
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
