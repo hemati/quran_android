@@ -42,19 +42,24 @@ val keystoreProperties = loadProperties("keystore.properties")
 val localProperties = loadProperties("local.properties")
 
 // Rattil: the rewarded ad unit ID comes from admob.properties (gitignored, see
-// feature/gpt/build.gradle.kts). Packaging a release APK or bundle without it would ship Google's
-// test ad, so those tasks fail instead; debug builds and unit tests don't need the file.
-val hasRewardedAdUnitId =
-  loadProperties("admob.properties").getProperty("rewardedAdUnitId")?.isNotBlank() == true
-tasks.matching { (it.name.startsWith("package") || it.name.startsWith("bundle")) && it.name.endsWith("Release") }
-  .configureEach {
-    val adUnitIdPresent = hasRewardedAdUnitId
-    doFirst {
-      if (!adUnitIdPresent) {
-        throw GradleException("admob.properties with rewardedAdUnitId is missing (see admob.properties.example)")
-      }
+// feature/gpt/build.gradle.kts). A release without a real Rattil ID would ship Google's test ad or
+// a placeholder, so the first task of every release build (pre…ReleaseBuild) fails instead, before
+// anything is packaged or signed. Debug builds and unit tests don't need the file.
+val rewardedAdUnitIdProblem: String? =
+  loadProperties("admob.properties").getProperty("rewardedAdUnitId")?.trim().let { id ->
+    when {
+      id.isNullOrEmpty() -> "admob.properties with rewardedAdUnitId is missing (see admob.properties.example)"
+      !Regex("""ca-app-pub-\d{16}/\d{10}""").matches(id) -> "rewardedAdUnitId in admob.properties is not an ad unit ID"
+      id.startsWith("ca-app-pub-3940256099942544/") -> "rewardedAdUnitId in admob.properties is Google's test ad unit"
+      else -> null
     }
   }
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }.configureEach {
+  val problem = rewardedAdUnitIdProblem
+  doFirst {
+    if (problem != null) throw GradleException(problem)
+  }
+}
 
 fun signingValue(key: String, legacyKey: String): String? =
   keystoreProperties.getProperty(key)?.takeIf { it.isNotBlank() }

@@ -141,3 +141,19 @@ test("a subscription's own allowance is one per purchase, not per installation",
   assert.equal(pro.nextCheckCount({day: "2026-12-13", count: 5}, "2026-12-13"), null);
   assert.deepEqual(pro.nextCheckCount({day: "2026-12-12", count: 5}, "2026-12-13"), {day: "2026-12-13", count: 1});
 });
+
+test("simultaneous checks of one token share one Play lookup", async () => {
+  const db = fakeDb();
+  let lookups = 0;
+  const fetch = async () => {
+    lookups++;
+    await new Promise((r) => setTimeout(r, 10));
+    return subscription("SUBSCRIPTION_STATE_ACTIVE", item("qurangpt_subscription", "2027-01-13T10:00:00Z"));
+  };
+  const options = {db, logger: quietLogger, uid: "u1", now: NOW, fetch};
+  const results = await Promise.all([pro.isPro("token", options), pro.isPro("token", options),
+    pro.isPro("token", options)]);
+  assert.deepEqual(results, [true, true, true]);
+  assert.equal(lookups, 1);
+  assert.equal(db.docs.get("qurangptProChecks/u1").count, 1);
+});

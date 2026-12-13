@@ -199,7 +199,8 @@ public class BillingHelper {
       for (Purchase purchase : purchases) {
         if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
           firebaseAnalytics.logEvent("purchase_completed", purchaseCompletedParams(productIdOf(purchase)));
-          completed = true;
+          // e.g. an older pending purchase of the other plan completing during this flow
+          completed |= productIdOf(purchase).equals(purchaseProductId);
         } else {
           logPurchaseEvent("purchase_pending", productIdOf(purchase), null);
         }
@@ -241,10 +242,11 @@ public class BillingHelper {
   }
 
   /**
-   * The completed purchase with paywall source, SKU, offer and price. `value`/`currency` is what
-   * the purchase charges now (0 with a free trial), `price` the renewing price. Offer and prices
-   * belong to the flow this app started; a purchase completing outside one (e.g. a pending
-   * payment that went through later) has them empty.
+   * The completed purchase with paywall source, SKU, offer and price. Offer, `trial` and prices
+   * are the terms of the offer the paywall launched: `value`/`currency` what it charges now (0 with
+   * a free trial), `price` the renewing price. Play reports neither in the purchase, so if it sold
+   * different terms (rare: trial eligibility changed in between), these are the offered ones. A
+   * purchase completing outside a flow (e.g. bought on another device) has them empty.
    */
   @VisibleForTesting
   Bundle purchaseCompletedParams(String productId) {

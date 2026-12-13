@@ -101,23 +101,34 @@ function isUnknownToken(error) {
 /** Counts one Play lookup for the user; false when today's lookups are used up. */
 async function allowCheck(db, uid, day) {
   const ref = db.collection(CHECKS_COLLECTION).doc(uid);
-  let allowed = false;
-  await db.runTransaction(async (tx) => {
+  // the result of the attempt that committed: Firestore may run the callback more than once
+  return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const next = nextCheckCount(snap.exists ? snap.data() : undefined, day);
-    if (next) {
-      tx.set(ref, next);
-      allowed = true;
-    }
+    if (!next) return false;
+    tx.set(ref, next);
+    return true;
   });
-  return allowed;
 }
+
+// Checks under way in this instance, by token hash: simultaneous chats with the same token share
+// one Play lookup and one slot of the user's daily budget.
+const inFlight = new Map();
 
 /**
  * Whether the purchase token belongs to an active Pro subscription. Any failure of the check
  * counts as not Pro (the normal cap), so a broken check can't make chats unlimited.
  */
-async function isPro(token, {db, logger, uid, now = Date.now(), fetch = fetchSubscription}) {
+function isPro(token, options) {
+  const key = tokenKey(token);
+  const running = inFlight.get(key);
+  if (running) return running;
+  const check = checkPro(token, options).finally(() => inFlight.delete(key));
+  inFlight.set(key, check);
+  return check;
+}
+
+async function checkPro(token, {db, logger, uid, now = Date.now(), fetch = fetchSubscription}) {
   const ref = db.collection(COLLECTION).doc(tokenKey(token));
   try {
     const snap = await ref.get();
